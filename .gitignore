@@ -1,0 +1,43 @@
+# --- Ambientes Virtuais ---
+.venv/
+venv/
+env/
+ENV/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# --- Django & Banco de Dados Local ---
+*.sqlite3
+*.sqlite3-journal
+db.sqlite3
+/staticfiles/
+/media/
+
+# --- Segredos e Variáveis de Ambiente ---
+.env
+.env.*
+!.env.example
+
+# --- Celery / Redis ---
+celerybeat-schedule
+celerybeat.pid
+
+# --- Logs ---
+*.log
+local_settings.py
+
+# --- IDEs e Sistema Operacional ---
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
