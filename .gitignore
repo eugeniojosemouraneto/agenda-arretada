@@ -41,3 +41,6 @@ local_settings.py
 *~
 .DS_Store
 Thumbs.db
+
+# --- Anotacoes e Comandos Pessoais ---
+commands/
