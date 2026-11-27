@@ -3,15 +3,15 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get('SECRET_KEY')
+SECRET_KEY = (
+    os.environ.get('SECRET_KEY')
+    or 'django-insecure-chave-local-desenvolvimento-agenda-arretada'
+)
 
 DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 'yes')
 
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
-    if host.strip()
-]
+_hosts_env = os.environ.get('ALLOWED_HOSTS') or 'localhost,127.0.0.1,100.125.159.123'
+ALLOWED_HOSTS = [host.strip() for host in _hosts_env.split(',') if host.strip()]
 
 
 INSTALLED_APPS = [
