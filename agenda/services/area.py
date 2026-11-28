@@ -4,13 +4,17 @@ from typing import Optional
 
 from django.db.models import QuerySet
 
-from agenda.exceptions import AreaDuplicadaError
+from agenda.exceptions import (
+    AreaDuplicadaError,
+    PermissaoNegadaError,
+    RecursoNaoEncontradoError,
+)
 from agenda.models import Area
 
 from usuarios.models import Usuario
 
 
-PALETA_CORES_AREA: tuple[str, ...] = (
+PALETA_CORES_AREA: tuple[ str, ... ] = (
     '#3B82F6',  # Azul
     '#10B981',  # Verde Esmeralda
     '#F59E0B',  # Ambar
@@ -37,13 +41,33 @@ PALETA_CORES_AREA: tuple[str, ...] = (
     '#9333EA',  # Orquidea
 )
 
-def sugerir_cor_area(usuario: Usuario) -> str:
-    cores_em_uso: set[str] = {
+
+def _obter_area_do_usuario(
+    usuario: Usuario,
+    area_id: int
+) -> Area:
+
+    area: Optional[ Area ] = Area.objects.filter( pk=area_id ).first()
+
+    if area is None:
+        raise RecursoNaoEncontradoError('Área não encontrada.')
+
+    if area.usuario_id != usuario.pk:
+        raise PermissaoNegadaError('Você não tem permissão para acessar esta área.')
+
+    return area
+
+
+def sugerir_cor_area( usuario: Usuario ) -> str:
+    cores_em_uso: set[ str ] = {
+        
         cor.upper()
+
         for cor in Area.objects.filter(
             usuario=usuario,
             foi_arquivado=False,
-        ).values_list('cor', flat=True)
+        ).values_list( 'cor', flat=True )
+        
         if cor
     }
 
@@ -51,15 +75,16 @@ def sugerir_cor_area(usuario: Usuario) -> str:
         if cor.upper() not in cores_em_uso:
             return cor
 
-    indice_ciclico: int = len(cores_em_uso) % len(PALETA_CORES_AREA)
-    return PALETA_CORES_AREA[indice_ciclico]
+    indice_ciclico: int = len( cores_em_uso ) % len( PALETA_CORES_AREA )
+    
+    return PALETA_CORES_AREA[ indice_ciclico ]
 
 
 def criar_area(
     usuario: Usuario,
     nome: str,
     descricao: str = '',
-    cor: Optional[str] = None,
+    cor: Optional[ str ] = None,
 ) -> Area:
 
     nome_limpo: str = nome.strip()
@@ -76,7 +101,7 @@ def criar_area(
         raise AreaDuplicadaError(f'Já existe uma área chamada "{nome_limpo}".')
 
     cor_limpa: str = cor.strip() if cor else ''
-    cor_final: str = cor_limpa if cor_limpa else sugerir_cor_area(usuario)
+    cor_final: str = cor_limpa if cor_limpa else sugerir_cor_area( usuario )
 
     nova_area: Area = Area.objects.create(
         usuario=usuario,
@@ -87,11 +112,16 @@ def criar_area(
 
     return nova_area
 
+
 def listar_areas(
     usuario: Usuario,
     incluir_arquivadas: bool = False,
-) -> QuerySet[Area]:
-    queryset: QuerySet[Area] = Area.objects.filter(usuario=usuario)
+) -> QuerySet[ Area ]:
+
+    queryset: QuerySet[ Area ] = Area.objects.filter( usuario=usuario )
+
     if not incluir_arquivadas:
-        queryset = queryset.filter(foi_arquivado=False)
+        queryset = queryset.filter( foi_arquivado=False )
+
     return queryset.order_by('nome')
+
