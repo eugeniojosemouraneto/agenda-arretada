@@ -9,13 +9,24 @@ from .area import (
     sugerir_cor_area,
 )
 
+from .evento import (
+    criar_evento, 
+    listar_eventos
+)
+
+
 __all__ = [
+    # Área
     'PALETA_CORES_AREA',
-    'arquivar_area',
-    'criar_area',
-    'desarquivar_area',
-    'editar_area',
-    'excluir_area',
-    'listar_areas',
     'sugerir_cor_area',
+    'criar_area',
+    'editar_area',
+    'listar_areas',
+    'arquivar_area',
+    'desarquivar_area',
+    'excluir_area',
+    
+    # Evento
+    'criar_evento',
+    'listar_eventos',
 ]
