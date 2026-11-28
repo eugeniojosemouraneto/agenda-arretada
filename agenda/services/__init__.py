@@ -17,6 +17,13 @@ from .evento import (
     excluir_evento, 
 )
 
+from .paineis import (
+    ResumoDoDia,
+    converter_data_local_para_intervalo_utc,
+    obter_fuso_local,
+    obter_resumo_do_dia,
+)
+
 from .tarefa import (
     criar_tarefa,
     listar_tarefas,
@@ -43,6 +50,12 @@ __all__ = [
     'editar_evento',
     'alterar_status_evento', 
     'excluir_evento', 
+
+    # Paineis
+    'ResumoDoDia',
+    'converter_data_local_para_intervalo_utc',
+    'obter_fuso_local',
+    'obter_resumo_do_dia',
 
     # Tarefa
     'criar_tarefa',
