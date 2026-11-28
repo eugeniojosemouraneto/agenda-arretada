@@ -1,5 +1,6 @@
 from .area import (
     PALETA_CORES_AREA,
+    arquivar_area,
     criar_area,
     editar_area,
     listar_areas,
@@ -8,6 +9,7 @@ from .area import (
 
 __all__ = [
     'PALETA_CORES_AREA',
+    'arquivar_area',
     'criar_area',
     'editar_area',
     'listar_areas',

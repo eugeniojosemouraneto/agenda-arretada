@@ -3,6 +3,7 @@
 from typing import Optional
 
 from django.db.models import QuerySet
+from django.utils import timezone
 
 from agenda.exceptions import (
     AreaDuplicadaError,
@@ -171,5 +172,21 @@ def editar_area(
 
     if campos_atualizados:
         area.save( update_fields=campos_atualizados )
+
+    return area
+
+
+def arquivar_area(
+    usuario: Usuario,
+    area_id: int
+) -> Area:
+
+    area: Area = _obter_area_do_usuario( usuario=usuario, area_id=area_id )
+
+    if not area.foi_arquivado:
+        area.foi_arquivado = True
+        area.data_arquivamento = timezone.now()
+
+        area.save( update_fields=['foi_arquivado', 'data_arquivamento'] )
 
     return area
