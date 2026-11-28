@@ -13,6 +13,7 @@ from .evento import (
     criar_evento, 
     listar_eventos,
     editar_evento,
+    alterar_status_evento,
 )
 
 
@@ -31,4 +32,5 @@ __all__ = [
     'criar_evento',
     'listar_eventos',
     'editar_evento',
+    'alterar_status_evento'
 ]

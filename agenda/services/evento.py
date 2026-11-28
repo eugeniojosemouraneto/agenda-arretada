@@ -197,3 +197,21 @@ def editar_evento(
         evento.save(update_fields=campos_atualizados)
 
     return evento
+
+
+def alterar_status_evento(
+    usuario: Usuario,
+    evento_id: int,
+    novo_status: str,
+) -> Evento:
+    
+    evento: Evento = _obter_evento_do_usuario( usuario=usuario, evento_id=evento_id )
+
+    if novo_status not in Evento.Status.values:
+        raise ValueError(f'Status de evento inválido: "{novo_status}".')
+
+    if evento.status != novo_status:
+        evento.status = novo_status
+        evento.save(update_fields=['status'])
+
+    return evento
