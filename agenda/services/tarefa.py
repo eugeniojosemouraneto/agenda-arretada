@@ -226,3 +226,34 @@ def editar_tarefa(
         tarefa.save(update_fields=campos_atualizados)
 
     return tarefa
+
+
+def alterar_status_tarefa(
+    usuario: Usuario,
+    tarefa_id: int,
+    novo_status: str,
+) -> Tarefa:
+    
+    tarefa: Tarefa = _obter_tarefa_do_usuario( usuario=usuario, tarefa_id=tarefa_id)
+
+    if novo_status not in Tarefa.Status.values:
+        raise ValueError(f'Status de tarefa inválido: "{novo_status}".')
+
+    if tarefa.status == novo_status:
+        return tarefa
+
+    tarefa.status = novo_status
+    campos_atualizados: list[str] = ['status']
+
+    if novo_status == Tarefa.Status.CONCLUIDA:
+        if tarefa.data_conclusao is None:
+            tarefa.data_conclusao = timezone.now()
+            campos_atualizados.append('data_conclusao')
+
+    elif tarefa.data_conclusao is not None:
+        tarefa.data_conclusao = None
+        campos_atualizados.append('data_conclusao')
+
+    tarefa.save(update_fields=campos_atualizados)
+    
+    return tarefa
