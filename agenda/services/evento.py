@@ -4,8 +4,10 @@ from typing import Optional
 from django.db.models import QuerySet
 
 from agenda.exceptions import (
-    DataInvalidaError, 
-    RegraNegocioError
+    DataInvalidaError,
+    PermissaoNegadaError,
+    RecursoNaoEncontradoError,
+    RegraNegocioError,
 )
 from agenda.models import (
     Area, Evento
@@ -29,6 +31,24 @@ def _validar_area_ativa_do_usuario(
         raise RegraNegocioError('Não é possível vincular um evento a uma área arquivada.')
 
     return area
+
+
+def _obter_evento_do_usuario(
+    usuario: Usuario, 
+    evento_id: int
+) -> Evento:
+    
+    evento: Optional[ Evento ] = (
+        Evento.objects.select_related( 'area' ).filter( pk=evento_id ).first()
+    )
+    
+    if evento is None:
+        raise RecursoNaoEncontradoError('Evento não encontrado.')
+    
+    if evento.usuario_id != usuario.pk:
+        raise PermissaoNegadaError('Você não tem permissão para acessar este evento.')
+    
+    return evento
 
 
 def criar_evento(
@@ -99,3 +119,5 @@ def listar_eventos(
         queryset = queryset.filter( data_inicio__lte=fim )
 
     return queryset.order_by( 'data_inicio', 'nome' )
+
+
