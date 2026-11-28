@@ -190,3 +190,19 @@ def arquivar_area(
         area.save( update_fields=['foi_arquivado', 'data_arquivamento'] )
 
     return area
+
+
+def desarquivar_area(
+    usuario: Usuario, 
+    area_id: int
+) -> Area:
+
+    area: Area = _obter_area_do_usuario( usuario=usuario, area_id=area_id )
+
+    if area.foi_arquivado:
+        area.foi_arquivado = False
+        area.data_arquivamento = None
+
+        area.save(update_fields=['foi_arquivado', 'data_arquivamento'])
+
+    return area
