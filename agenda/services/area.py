@@ -2,6 +2,7 @@
 
 from typing import Optional
 
+from django.db import transaction
 from django.db.models import QuerySet
 from django.utils import timezone
 
@@ -10,7 +11,11 @@ from agenda.exceptions import (
     PermissaoNegadaError,
     RecursoNaoEncontradoError,
 )
-from agenda.models import Area
+from agenda.models import (
+    Area, 
+    Evento, 
+    Tarefa
+)
 
 from usuarios.models import Usuario
 
@@ -206,3 +211,33 @@ def desarquivar_area(
         area.save(update_fields=['foi_arquivado', 'data_arquivamento'])
 
     return area
+
+
+@transaction.atomic
+def excluir_area(
+    usuario: Usuario,
+    area_id: int,
+    excluir_itens: bool = False,
+) -> None:
+
+    area: Area = _obter_area_do_usuario( usuario=usuario, area_id=area_id )
+
+    eventos_vinculados: QuerySet[ Evento ] = Evento.objects.filter(
+        usuario=usuario,
+        area=area
+    )
+
+    tarefas_vinculadas: QuerySet[ Tarefa ] = Tarefa.objects.filter(
+        usuario=usuario,
+        area=area
+    )
+
+    if excluir_itens:
+        eventos_vinculados.delete()
+        tarefas_vinculadas.delete()
+    
+    else:
+        eventos_vinculados.update(area=None)
+        tarefas_vinculadas.update(area=None)
+
+    area.delete()

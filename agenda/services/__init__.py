@@ -4,6 +4,7 @@ from .area import (
     criar_area,
     desarquivar_area,
     editar_area,
+    excluir_area,
     listar_areas,
     sugerir_cor_area,
 )
@@ -14,6 +15,7 @@ __all__ = [
     'criar_area',
     'desarquivar_area',
     'editar_area',
+    'excluir_area',
     'listar_areas',
     'sugerir_cor_area',
 ]
