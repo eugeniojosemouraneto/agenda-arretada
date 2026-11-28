@@ -147,3 +147,82 @@ def listar_tarefas(
         '-peso_prioridade',
         'nome',
     )
+
+
+def editar_tarefa(
+    usuario: Usuario,
+    tarefa_id: int,
+    nome: Optional[ str ] = None,
+    area_id: Optional[ int ] = None,
+    remover_area: bool = False,
+    descricao: Optional[ str ] = None,
+    status: Optional[ str ] = None,
+    prioridade: Optional[ str ] = None,
+    data_encerramento: Optional[ datetime ] = None,
+    remover_prazo: bool = False,
+) -> Tarefa:
+    
+    tarefa: Tarefa = _obter_tarefa_do_usuario(usuario=usuario, tarefa_id=tarefa_id)
+    
+    campos_atualizados: list[ str ] = []
+
+    if nome is not None:
+        nome_limpo: str = nome.strip()
+        
+        if not nome_limpo:
+            raise ValueError('O nome da tarefa é obrigatório.')
+        
+        tarefa.nome = nome_limpo
+        campos_atualizados.append('nome')
+
+    if remover_area:
+        if tarefa.area_id is not None:
+            tarefa.area = None
+            campos_atualizados.append('area')
+    
+    elif area_id is not None and area_id != tarefa.area_id:
+        nova_area: Optional[ Area ] = _validar_area_ativa_do_usuario( usuario=usuario, area_id=area_id)
+        
+        tarefa.area = nova_area
+        campos_atualizados.append('area')
+
+    if descricao is not None:
+        tarefa.descricao = descricao.strip()
+        campos_atualizados.append('descricao')
+
+    if status is not None:
+        if status not in Tarefa.Status.values:
+            raise ValueError(f'Status de tarefa inválido: "{status}".')
+
+        if status != tarefa.status:
+            tarefa.status = status
+            campos_atualizados.append('status')
+
+            if status == Tarefa.Status.CONCLUIDA:
+                tarefa.data_conclusao = timezone.now()
+                campos_atualizados.append('data_conclusao')
+        
+            elif tarefa.data_conclusao is not None:
+                tarefa.data_conclusao = None
+                campos_atualizados.append('data_conclusao')
+
+    if prioridade is not None:
+        if prioridade not in Tarefa.Prioridade.values:
+            raise ValueError(f'Prioridade de tarefa inválida: "{prioridade}".')
+        
+        tarefa.prioridade = prioridade
+        campos_atualizados.append('prioridade')
+
+    if remover_prazo:
+        if tarefa.data_encerramento is not None:
+            tarefa.data_encerramento = None
+            campos_atualizados.append('data_encerramento')
+    
+    elif data_encerramento is not None:
+        tarefa.data_encerramento = data_encerramento
+        campos_atualizados.append('data_encerramento')
+
+    if campos_atualizados:
+        tarefa.save(update_fields=campos_atualizados)
+
+    return tarefa

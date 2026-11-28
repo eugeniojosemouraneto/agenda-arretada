@@ -20,6 +20,7 @@ from .evento import (
 from .tarefa import (
     criar_tarefa,
     listar_tarefas,
+    editar_tarefa
 )
 
 
@@ -44,4 +45,5 @@ __all__ = [
     # Tarefa
     'criar_tarefa',
     'listar_tarefas',
+    'editar_tarefa',
 ]
