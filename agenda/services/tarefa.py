@@ -11,7 +11,11 @@ from django.db.models import (
 )
 from django.utils import timezone
 
-from agenda.exceptions import RegraNegocioError
+from agenda.exceptions import (
+    PermissaoNegadaError,
+    RecursoNaoEncontradoError,
+    RegraNegocioError,
+)
 from agenda.models import Area, Tarefa
 from agenda.services.area import _obter_area_do_usuario
 
@@ -32,6 +36,24 @@ def _validar_area_ativa_do_usuario(
         raise RegraNegocioError('Não é possível vincular uma tarefa a uma área arquivada.')
     
     return area
+
+
+def _obter_tarefa_do_usuario(
+    usuario: Usuario, 
+    tarefa_id: int
+) -> Tarefa:
+
+    tarefa: Optional[ Tarefa ] = (
+        Tarefa.objects.select_related('area').filter( pk=tarefa_id ).first()
+    )
+
+    if tarefa is None:
+        raise RecursoNaoEncontradoError('Tarefa não encontrada.')
+
+    if tarefa.usuario_id != usuario.pk:
+        raise PermissaoNegadaError('Você não tem permissão para acessar esta tarefa.')
+
+    return tarefa
 
 
 def criar_tarefa(
