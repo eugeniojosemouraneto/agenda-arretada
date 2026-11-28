@@ -1,9 +1,16 @@
 """Casos de uso e funções auxiliares do domínio Área."""
 
+from typing import Optional
+
+from django.db import IntegrityError
+
+from agenda.exceptions import AreaDuplicadaError
 from agenda.models import Area
 
+from usuarios.models import Usuario
 
-PALETA_CORES_AREA = (
+
+PALETA_CORES_AREA: tuple[str, ...] = (
     '#3B82F6',  # Azul
     '#10B981',  # Verde Esmeralda
     '#F59E0B',  # Ambar
@@ -30,8 +37,8 @@ PALETA_CORES_AREA = (
     '#9333EA',  # Orquidea
 )
 
-def sugerir_cor_area(usuario):
-    cores_em_uso = {
+def sugerir_cor_area(usuario: Usuario) -> str:
+    cores_em_uso: set[str] = {
         cor.upper()
         for cor in Area.objects.filter(
             usuario=usuario,
@@ -44,5 +51,38 @@ def sugerir_cor_area(usuario):
         if cor.upper() not in cores_em_uso:
             return cor
 
-    indice_ciclico = len(cores_em_uso) % len(PALETA_CORES_AREA)
+    indice_ciclico: int = len(cores_em_uso) % len(PALETA_CORES_AREA)
     return PALETA_CORES_AREA[indice_ciclico]
+
+
+def criar_area(
+    usuario: Usuario,
+    nome: str,
+    descricao: str = '',
+    cor: Optional[str] = None,
+) -> Area:
+
+    nome_limpo: str = nome.strip()
+
+    if not nome_limpo:
+        raise ValueError('O nome da área é obrigatório.')
+
+    existe_duplicada: bool = Area.objects.filter(
+        usuario=usuario,
+        nome__iexact=nome_limpo,
+    ).exists()
+
+    if existe_duplicada:
+        raise AreaDuplicadaError(f'Já existe uma área chamada "{nome_limpo}".')
+
+    cor_limpa: str = cor.strip() if cor else ''
+    cor_final: str = cor_limpa if cor_limpa else sugerir_cor_area(usuario)
+
+    nova_area: Area = Area.objects.create(
+        usuario=usuario,
+        nome=nome_limpo,
+        descricao=descricao.strip(),
+        cor=cor_final,
+    )
+    
+    return nova_area
