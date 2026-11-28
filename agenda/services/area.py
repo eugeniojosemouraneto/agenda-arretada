@@ -125,3 +125,51 @@ def listar_areas(
 
     return queryset.order_by('nome')
 
+
+def editar_area(
+    usuario: Usuario,
+    area_id: int,
+    nome: Optional[ str ] = None,
+    descricao: Optional[ str ] = None,
+    cor: Optional[ str ] = None, 
+) -> Area:
+
+    area: Area = _obter_area_do_usuario( usuario=usuario, area_id=area_id )
+
+    campos_atualizados: list[ str ] = []
+
+    if nome is not None:
+        nome_limpo: str = nome.strip()
+
+        if not nome_limpo:
+            raise ValueError('O nome da área é obrigatório.')
+
+        existe_conflito: bool = (
+            Area.objects.filter( usuario=usuario, nome__iexact=nome_limpo )
+            .exclude( pk=area.pk )
+            .exists()
+        )
+
+        if existe_conflito:
+            raise AreaDuplicadaError(f'Já existe uma área chamado "{nome_limpo}".')
+
+        area.nome = nome_limpo
+        campos_atualizados.append('nome')
+
+    if descricao is not None:
+        area.descricao = descricao.strip()
+        campos_atualizados.append('descricao')
+
+    if cor is not None:
+        cor_limpa: str = cor.strip()
+        
+        if not cor_limpa:
+            raise ValueError('A cor da área não pode ser vazia.')
+
+        area.cor = cor_limpa
+        campos_atualizados.append('cor')
+
+    if campos_atualizados:
+        area.save( update_fields=campos_atualizados )
+
+    return area

@@ -1,7 +1,15 @@
-"""Camada de serviços (casos de uso) do domínio agenda."""
-
-from .area import PALETA_CORES_AREA, sugerir_cor_area, criar_area, listar_areas
+from .area import (
+    PALETA_CORES_AREA,
+    criar_area,
+    editar_area,
+    listar_areas,
+    sugerir_cor_area,
+)
 
 __all__ = [
-    'PALETA_CORES_AREA', 'sugerir_cor_area', 'criar_area', 'listar_areas',
+    'PALETA_CORES_AREA',
+    'criar_area',
+    'editar_area',
+    'listar_areas',
+    'sugerir_cor_area',
 ]
