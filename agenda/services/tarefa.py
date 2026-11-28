@@ -255,5 +255,14 @@ def alterar_status_tarefa(
         campos_atualizados.append('data_conclusao')
 
     tarefa.save(update_fields=campos_atualizados)
-    
+
     return tarefa
+
+
+def excluir_tarefa(
+    usuario: Usuario, 
+    tarefa_id: int
+) -> None:
+
+    tarefa: Tarefa = _obter_tarefa_do_usuario( usuario=usuario, tarefa_id=tarefa_id )
+    tarefa.delete()

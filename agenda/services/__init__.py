@@ -21,7 +21,8 @@ from .tarefa import (
     criar_tarefa,
     listar_tarefas,
     editar_tarefa,
-    alterar_status_tarefa
+    alterar_status_tarefa,
+    excluir_tarefa,
 )
 
 
@@ -47,5 +48,6 @@ __all__ = [
     'criar_tarefa',
     'listar_tarefas',
     'editar_tarefa',
-    'alterar_status_tarefa'
+    'alterar_status_tarefa',
+    'excluir_tarefa'
 ]
