@@ -17,6 +17,11 @@ from .evento import (
     excluir_evento, 
 )
 
+from .tarefa import (
+    criar_tarefa,
+    listar_tarefas,
+)
+
 
 __all__ = [
     # Área
@@ -35,4 +40,8 @@ __all__ = [
     'editar_evento',
     'alterar_status_evento', 
     'excluir_evento', 
+
+    # Tarefa
+    'criar_tarefa',
+    'listar_tarefas',
 ]
