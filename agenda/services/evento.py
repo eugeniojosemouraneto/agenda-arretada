@@ -215,3 +215,12 @@ def alterar_status_evento(
         evento.save(update_fields=['status'])
 
     return evento
+
+
+def excluir_evento(
+    usuario: Usuario, 
+    evento_id: int
+) -> None:
+    
+    evento: Evento = _obter_evento_do_usuario( usuario=usuario, evento_id=evento_id )
+    evento.delete()
