@@ -2,7 +2,7 @@
 
 from typing import Optional
 
-from django.db import IntegrityError
+from django.db.models import QuerySet
 
 from agenda.exceptions import AreaDuplicadaError
 from agenda.models import Area
@@ -84,5 +84,14 @@ def criar_area(
         descricao=descricao.strip(),
         cor=cor_final,
     )
-    
+
     return nova_area
+
+def listar_areas(
+    usuario: Usuario,
+    incluir_arquivadas: bool = False,
+) -> QuerySet[Area]:
+    queryset: QuerySet[Area] = Area.objects.filter(usuario=usuario)
+    if not incluir_arquivadas:
+        queryset = queryset.filter(foi_arquivado=False)
+    return queryset.order_by('nome')
