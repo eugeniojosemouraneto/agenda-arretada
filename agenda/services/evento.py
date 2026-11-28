@@ -121,3 +121,79 @@ def listar_eventos(
     return queryset.order_by( 'data_inicio', 'nome' )
 
 
+def editar_evento(
+    usuario: Usuario,
+    evento_id: int,
+    nome: Optional[ str ] = None,
+    data_inicio: Optional[ datetime ] = None,
+    data_fim: Optional[ datetime ] = None,
+    area_id: Optional[ int ] = None,
+    remover_area: bool = False,
+    descricao: Optional[ str ] = None,
+    status: Optional[ str ] = None,
+    dia_inteiro: Optional[ bool ] = None,
+    local_ou_link: Optional[ str ] = None,
+) -> Evento:
+    
+    evento: Evento = _obter_evento_do_usuario( usuario=usuario, evento_id=evento_id )
+    
+    campos_atualizados: list[ str ] = []
+
+    if nome is not None:
+        nome_limpo: str = nome.strip()
+
+        if not nome_limpo:
+            raise ValueError('O nome do evento é obrigatório.')
+        
+        evento.nome = nome_limpo
+        campos_atualizados.append('nome')
+
+    nova_data_inicio: datetime = data_inicio if data_inicio is not None else evento.data_inicio
+    
+    nova_data_fim: datetime = data_fim if data_fim is not None else evento.data_fim
+
+    if nova_data_fim < nova_data_inicio:
+        raise DataInvalidaError('A data de fim do evento não pode ser anterior à data de início.')
+
+    if data_inicio is not None:
+        evento.data_inicio = nova_data_inicio
+        campos_atualizados.append('data_inicio')
+
+    if data_fim is not None:
+        evento.data_fim = nova_data_fim
+        campos_atualizados.append('data_fim')
+
+    if remover_area:
+        if evento.area_id is not None:
+            evento.area = None
+            campos_atualizados.append('area')
+    
+    elif area_id is not None and area_id != evento.area_id:
+        nova_area: Optional[ Area ] = _validar_area_ativa_do_usuario( usuario=usuario, area_id=area_id )
+        
+        evento.area = nova_area
+        campos_atualizados.append('area')
+
+    if descricao is not None:
+        evento.descricao = descricao.strip()
+        campos_atualizados.append('descricao')
+
+    if status is not None:
+        if status not in Evento.Status.values:
+            raise ValueError(f'Status de evento inválido: "{status}".')
+        
+        evento.status = status
+        campos_atualizados.append('status')
+
+    if dia_inteiro is not None:
+        evento.dia_inteiro = dia_inteiro
+        campos_atualizados.append('dia_inteiro')
+
+    if local_ou_link is not None:
+        evento.local_ou_link = local_ou_link.strip()
+        campos_atualizados.append('local_ou_link')
+
+    if campos_atualizados:
+        evento.save(update_fields=campos_atualizados)
+
+    return evento

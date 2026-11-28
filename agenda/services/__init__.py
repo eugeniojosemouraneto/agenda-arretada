@@ -11,7 +11,8 @@ from .area import (
 
 from .evento import (
     criar_evento, 
-    listar_eventos
+    listar_eventos,
+    editar_evento,
 )
 
 
@@ -29,4 +30,5 @@ __all__ = [
     # Evento
     'criar_evento',
     'listar_eventos',
+    'editar_evento',
 ]
