@@ -18,10 +18,14 @@ from .evento import (
 )
 
 from .paineis import (
+    DiaDaSemanaResumo,
+    ModoResumoSemanal,
     ResumoDoDia,
+    ResumoSemanal,
     converter_data_local_para_intervalo_utc,
     obter_fuso_local,
     obter_resumo_do_dia,
+    obter_resumo_semanal,
 )
 
 from .tarefa import (
@@ -52,10 +56,14 @@ __all__ = [
     'excluir_evento', 
 
     # Paineis
+    'DiaDaSemanaResumo',
+    'ModoResumoSemanal',
     'ResumoDoDia',
+    'ResumoSemanal',
     'converter_data_local_para_intervalo_utc',
     'obter_fuso_local',
     'obter_resumo_do_dia',
+    'obter_resumo_semanal',
 
     # Tarefa
     'criar_tarefa',
