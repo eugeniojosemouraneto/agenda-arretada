@@ -1,0 +1,275 @@
+{% extends 'global/base.html' %}
+
+{% block title %}Hoje ({{ resumo.data_referencia|date:"d/m/Y" }}) — Agenda Arretada{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Painel Hoje</h1>
+        <p class="text-muted" style="margin: 0.2rem 0 0;">
+            {{ resumo.data_referencia|date:"l, d \d\e F \d\e Y" }} (Horário de Brasília)
+        </p>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
+        <a href="{% url 'painel_hoje' %}?data={{ data_anterior }}" class="btn btn-sm btn-outline" title="Dia anterior">
+            &larr; Anterior
+        </a>
+        <a href="{% url 'painel_hoje' %}" class="btn btn-sm btn-ghost" title="Voltar para hoje">
+            Hoje
+        </a>
+        <a href="{% url 'painel_hoje' %}?data={{ data_seguinte }}" class="btn btn-sm btn-outline" title="Próximo dia">
+            Próximo &rarr;
+        </a>
+
+        <form method="get" action="{% url 'painel_hoje' %}" style="display: inline-flex; gap: 0.35rem; align-items: center;">
+            <label for="filtro-data-hoje" class="text-muted" style="font-size: 0.85rem;">Ir para:</label>
+            <input
+                id="filtro-data-hoje"
+                type="date"
+                name="data"
+                value="{{ resumo.data_referencia|date:'Y-m-d' }}"
+                style="padding: 0.3rem 0.5rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem;"
+            >
+            <button type="submit" class="btn btn-sm btn-outline">Ver</button>
+        </form>
+    </div>
+</div>
+
+<!-- Bloco 1: Tarefas Atrasadas (exibido apenas quando houver itens vencidos) -->
+{% if resumo.tarefas_atrasadas %}
+<section class="card" aria-labelledby="atrasadas-heading" style="border-left: 4px solid var(--danger); background-color: #fffafa;">
+    <header class="page-header" style="margin-bottom: 0.75rem;">
+        <div>
+            <h2 id="atrasadas-heading" style="margin: 0; font-size: 1.1rem; color: var(--danger);">
+                Atenção — Tarefas Atrasadas ({{ resumo.tarefas_atrasadas|length }})
+            </h2>
+            <p class="text-muted" style="margin: 0.15rem 0 0;">
+                Tarefas ativas com prazo anterior ao início deste dia.
+            </p>
+        </div>
+        <a href="/tarefas/?atrasadas=1" class="btn btn-sm btn-ghost">Ver todas</a>
+    </header>
+
+    <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+        {% for tarefa in resumo.tarefas_atrasadas %}
+        <article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.75rem; background: #ffffff; border: 1px solid #fecaca; border-radius: 8px;">
+            <div>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
+                    <strong>{{ tarefa.nome }}</strong>
+
+                    {% if tarefa.area %}
+                        <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background-color: var(--bg-muted); color: var(--text-primary);">
+                            <span style="width: 8px; height: 8px; border-radius: 50%; background-color: {{ tarefa.area.cor }};"></span>
+                            {{ tarefa.area.nome }}
+                        </span>
+                    {% endif %}
+
+                    <span style="padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background-color: #fee2e2; color: #991b1b;">
+                        {{ tarefa.get_prioridade_display }}
+                    </span>
+                </div>
+
+                <div class="text-muted" style="font-size: 0.85rem; margin-top: 0.25rem;">
+                    Venceu em: <strong>{{ tarefa.data_encerramento|date:"d/m/Y \à\s H:i" }}</strong>
+                    &bull; Status: {{ tarefa.get_status_display }}
+                </div>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                <form method="post" action="/tarefas/{{ tarefa.pk }}/status/" class="inline-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="CONCLUIDA">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="btn btn-sm btn-primary">Concluir</button>
+                </form>
+                <a href="/tarefas/{{ tarefa.pk }}/editar/" class="btn btn-sm btn-outline">Editar</a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- Bloco 2: Compromissos — Eventos Ativos no Dia (incluindo eventos multi-dias) -->
+<section class="card" aria-labelledby="eventos-hoje-heading">
+    <header class="page-header" style="margin-bottom: 0.85rem;">
+        <div>
+            <h2 id="eventos-hoje-heading" style="margin: 0; font-size: 1.15rem;">
+                Eventos Ativos no Dia ({{ resumo.eventos_do_dia|length }})
+            </h2>
+            <p class="text-muted" style="margin: 0.15rem 0 0;">
+                Compromissos pontuais e eventos de múltiplos dias em andamento nesta data.
+            </p>
+        </div>
+        <a href="/eventos/novo/" class="btn btn-sm btn-outline">+ Novo Evento</a>
+    </header>
+
+    {% if resumo.eventos_do_dia %}
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            {% for evento in resumo.eventos_do_dia %}
+            <article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.75rem; padding: 0.85rem; border: 1px solid var(--border-color); border-left: 4px solid {% if evento.area %}{{ evento.area.cor }}{% else %}var(--primary){% endif %}; border-radius: 8px;">
+                <div style="flex: 1; min-width: 240px;">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
+                        <strong>{{ evento.nome }}</strong>
+
+                        {% if evento.area %}
+                            <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background-color: var(--bg-muted);">
+                                <span style="width: 8px; height: 8px; border-radius: 50%; background-color: {{ evento.area.cor }};"></span>
+                                {{ evento.area.nome }}
+                            </span>
+                        {% endif %}
+
+                        {% if evento.dia_inteiro %}
+                            <span style="padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background-color: #eff6ff; color: #1e40af;">
+                                Dia inteiro
+                            </span>
+                        {% endif %}
+
+                        {% if evento.data_inicio|date:"Y-m-d" != evento.data_fim|date:"Y-m-d" %}
+                            <span style="padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background-color: #fef3c7; color: #92400e;">
+                                Multi-dias ({{ evento.data_inicio|date:"d/m" }} até {{ evento.data_fim|date:"d/m" }})
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="text-muted" style="font-size: 0.86rem; margin-top: 0.3rem;">
+                        {% if evento.dia_inteiro %}
+                            Período: {{ evento.data_inicio|date:"d/m/Y" }}
+                            {% if evento.data_inicio|date:"Y-m-d" != evento.data_fim|date:"Y-m-d" %}
+                                até {{ evento.data_fim|date:"d/m/Y" }}
+                            {% endif %}
+                        {% else %}
+                            Início: <strong>{{ evento.data_inicio|date:"d/m/Y H:i" }}</strong>
+                            &bull; Fim: <strong>{{ evento.data_fim|date:"d/m/Y H:i" }}</strong>
+                        {% endif %}
+                        &bull; Status: <strong>{{ evento.get_status_display }}</strong>
+                    </div>
+
+                    {% if evento.local_ou_link %}
+                        <div style="font-size: 0.86rem; margin-top: 0.25rem;">
+                            Local/Link:
+                            {% if evento.local_ou_link|slice:":4" == "http" %}
+                                <a href="{{ evento.local_ou_link }}" target="_blank" rel="noopener noreferrer">
+                                    {{ evento.local_ou_link }}
+                                </a>
+                            {% else %}
+                                <span>{{ evento.local_ou_link }}</span>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 0.35rem;">
+                    <form method="post" action="/eventos/{{ evento.pk }}/status/" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="PARTICIPEI">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-sm btn-outline">Participei</button>
+                    </form>
+                    <form method="post" action="/eventos/{{ evento.pk }}/status/" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="FALTEI">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-sm btn-outline">Faltei</button>
+                    </form>
+                    <form method="post" action="/eventos/{{ evento.pk }}/status/" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="CANCELADO">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-sm btn-ghost">Cancelar</button>
+                    </form>
+                    <a href="/eventos/{{ evento.pk }}/editar/" class="btn btn-sm btn-ghost">Editar</a>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-muted" style="margin: 0;">
+            Nenhum evento agendado ou em andamento para esta data.
+        </p>
+    {% endif %}
+</section>
+
+<!-- Bloco 3: Ações — Tarefas com Encerramento no Dia -->
+<section class="card" aria-labelledby="tarefas-hoje-heading">
+    <header class="page-header" style="margin-bottom: 0.85rem;">
+        <div>
+            <h2 id="tarefas-hoje-heading" style="margin: 0; font-size: 1.15rem;">
+                Tarefas para o Dia ({{ resumo.tarefas_do_dia|length }})
+            </h2>
+            <p class="text-muted" style="margin: 0.15rem 0 0;">
+                Tarefas com encerramento previsto para {{ resumo.data_referencia|date:"d/m/Y" }}.
+            </p>
+        </div>
+        <a href="/tarefas/nova/" class="btn btn-sm btn-primary">+ Nova Tarefa</a>
+    </header>
+
+    {% if resumo.tarefas_do_dia %}
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            {% for tarefa in resumo.tarefas_do_dia %}
+            <article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.85rem; border: 1px solid var(--border-color); border-left: 4px solid {% if tarefa.area %}{{ tarefa.area.cor }}{% else %}#94a3b8{% endif %}; border-radius: 8px; {% if tarefa.status == 'CONCLUIDA' %}opacity: 0.72;{% endif %}">
+                <div>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
+                        <strong {% if tarefa.status == 'CONCLUIDA' %}style="text-decoration: line-through;"{% endif %}>
+                            {{ tarefa.nome }}
+                        </strong>
+
+                        {% if tarefa.area %}
+                            <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background-color: var(--bg-muted);">
+                                <span style="width: 8px; height: 8px; border-radius: 50%; background-color: {{ tarefa.area.cor }};"></span>
+                                {{ tarefa.area.nome }}
+                            </span>
+                        {% endif %}
+
+                        <span style="padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background-color: var(--bg-muted); color: var(--text-secondary);">
+                            {{ tarefa.get_prioridade_display }}
+                        </span>
+                    </div>
+
+                    <div class="text-muted" style="font-size: 0.85rem; margin-top: 0.25rem;">
+                        Prazo: <strong>{{ tarefa.data_encerramento|date:"H:i" }}</strong>
+                        &bull; Status: <strong>{{ tarefa.get_status_display }}</strong>
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 0.35rem;">
+                    {% if tarefa.status != 'EM_ANDAMENTO' and tarefa.status != 'CONCLUIDA' %}
+                    <form method="post" action="/tarefas/{{ tarefa.pk }}/status/" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="EM_ANDAMENTO">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-sm btn-outline">Em andamento</button>
+                    </form>
+                    {% endif %}
+
+                    {% if tarefa.status != 'CONCLUIDA' %}
+                    <form method="post" action="/tarefas/{{ tarefa.pk }}/status/" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="CONCLUIDA">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-sm btn-primary">Concluir</button>
+                    </form>
+                    {% endif %}
+
+                    {% if tarefa.status != 'NAO_CONCLUIDA' and tarefa.status != 'CONCLUIDA' %}
+                    <form method="post" action="/tarefas/{{ tarefa.pk }}/status/" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="NAO_CONCLUIDA">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-sm btn-ghost">Não concluída</button>
+                    </form>
+                    {% endif %}
+
+                    <a href="/tarefas/{{ tarefa.pk }}/editar/" class="btn btn-sm btn-ghost">Editar</a>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-muted" style="margin: 0;">
+            Nenhuma tarefa com encerramento previsto para este dia.
+        </p>
+    {% endif %}
+</section>
+{% endblock %}
