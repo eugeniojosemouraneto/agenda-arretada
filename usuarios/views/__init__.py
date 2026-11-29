@@ -7,6 +7,10 @@ from .cadastro import (
     cadastro_view
 )
 
+from .perfil import (
+    perfil_view
+)
+
 
 __all__ = [
     # Autenticação
@@ -15,4 +19,7 @@ __all__ = [
 
     # Cadastro
     'cadastro_view',
+
+    # Perfil
+    'perfil_view',
 ]
