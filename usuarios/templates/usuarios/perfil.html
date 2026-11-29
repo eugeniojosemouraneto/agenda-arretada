@@ -1,0 +1,154 @@
+{% extends 'global/base.html' %}
+
+{% block title %}Meu Perfil — Agenda Arretada{% endblock %}
+
+{% block content %}
+<div style="max-width: 640px; margin: 0 auto;">
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">Meu Perfil</h1>
+            <p class="text-muted" style="margin: 0.25rem 0 0;">
+                Gerencie seus dados pessoais e a segurança da conta <strong>@{{ user.username }}</strong>.
+            </p>
+        </div>
+    </header>
+
+    <!-- Seção 1: Dados Pessoais -->
+    <section class="card" aria-labelledby="dados-pessoais-heading">
+        <header style="margin-bottom: 1.25rem;">
+            <h2 id="dados-pessoais-heading" style="margin: 0; font-size: 1.15rem;">Dados Pessoais</h2>
+            <p class="text-muted" style="margin: 0.2rem 0 0;">
+                Atualize seu nome, e-mail de contato ou telefone.
+            </p>
+        </header>
+
+        <form method="post" action="{% url 'perfil' %}" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="editar_perfil">
+
+            {% if form_perfil.non_field_errors %}
+                <div class="alert alert-error" role="alert" style="margin-bottom: 1rem;">
+                    {% for error in form_perfil.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="{{ form_perfil.first_name.id_for_label }}">{{ form_perfil.first_name.label }}</label>
+                {{ form_perfil.first_name }}
+                {% if form_perfil.first_name.errors %}
+                    <ul class="field-errors">
+                        {% for error in form_perfil.first_name.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form_perfil.last_name.id_for_label }}">{{ form_perfil.last_name.label }}</label>
+                {{ form_perfil.last_name }}
+                {% if form_perfil.last_name.errors %}
+                    <ul class="field-errors">
+                        {% for error in form_perfil.last_name.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form_perfil.email.id_for_label }}">{{ form_perfil.email.label }} *</label>
+                {{ form_perfil.email }}
+                {% if form_perfil.email.errors %}
+                    <ul class="field-errors">
+                        {% for error in form_perfil.email.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form_perfil.telefone.id_for_label }}">{{ form_perfil.telefone.label }}</label>
+                {{ form_perfil.telefone }}
+                {% if form_perfil.telefone.errors %}
+                    <ul class="field-errors">
+                        {% for error in form_perfil.telefone.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Salvar dados pessoais
+            </button>
+        </form>
+    </section>
+
+    <!-- Seção 2: Segurança / Alteração de Senha -->
+    <section class="card" aria-labelledby="seguranca-heading">
+        <header style="margin-bottom: 1.25rem;">
+            <h2 id="seguranca-heading" style="margin: 0; font-size: 1.15rem;">Segurança</h2>
+            <p class="text-muted" style="margin: 0.2rem 0 0;">
+                Altere sua senha de acesso mantendo sua sessão atual conectada.
+            </p>
+        </header>
+
+        <form method="post" action="{% url 'perfil' %}" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="alterar_senha">
+
+            {% if form_senha.non_field_errors %}
+                <div class="alert alert-error" role="alert" style="margin-bottom: 1rem;">
+                    {% for error in form_senha.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="{{ form_senha.senha_atual.id_for_label }}">{{ form_senha.senha_atual.label }} *</label>
+                {{ form_senha.senha_atual }}
+                {% if form_senha.senha_atual.errors %}
+                    <ul class="field-errors">
+                        {% for error in form_senha.senha_atual.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form_senha.nova_senha.id_for_label }}">{{ form_senha.nova_senha.label }} *</label>
+                {{ form_senha.nova_senha }}
+                {% if form_senha.nova_senha.errors %}
+                    <ul class="field-errors">
+                        {% for error in form_senha.nova_senha.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form_senha.confirmar_nova_senha.id_for_label }}">{{ form_senha.confirmar_nova_senha.label }} *</label>
+                {{ form_senha.confirmar_nova_senha }}
+                {% if form_senha.confirmar_nova_senha.errors %}
+                    <ul class="field-errors">
+                        {% for error in form_senha.confirmar_nova_senha.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-outline">
+                Alterar senha
+            </button>
+        </form>
+    </section>
+</div>
+{% endblock %}
