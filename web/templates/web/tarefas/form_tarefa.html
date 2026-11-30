@@ -1,0 +1,126 @@
+{% extends 'global/base.html' %}
+
+{% block title %}{% if modo_edicao %}Editar Tarefa{% else %}Nova Tarefa{% endif %} — Agenda Arretada{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 0 auto;">
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">
+                {% if modo_edicao %}Editar Tarefa{% else %}Nova Tarefa{% endif %}
+            </h1>
+            <p class="text-muted" style="margin: 0.2rem 0 0;">
+                {% if modo_edicao %}
+                    Atualize os dados, prioridade ou prazo da tarefa <strong>{{ tarefa.nome }}</strong>.
+                {% else %}
+                    Cadastre uma ação com ou sem prazo limite para acompanhar na sua agenda.
+                {% endif %}
+            </p>
+        </div>
+
+        <a href="{% url 'lista_tarefas' %}" class="btn btn-sm btn-outline">&larr; Voltar</a>
+    </header>
+
+    <section class="card">
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-error" role="alert" style="margin-bottom: 1rem;">
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="{{ form.nome.id_for_label }}">{{ form.nome.label }} *</label>
+                {{ form.nome }}
+                {% if form.nome.errors %}
+                    <ul class="field-errors">
+                        {% for error in form.nome.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="{{ form.area.id_for_label }}">{{ form.area.label }}</label>
+                    {{ form.area }}
+                    {% if form.area.errors %}
+                        <ul class="field-errors">
+                            {% for error in form.area.errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="{{ form.prioridade.id_for_label }}">{{ form.prioridade.label }}</label>
+                    {{ form.prioridade }}
+                    {% if form.prioridade.errors %}
+                        <ul class="field-errors">
+                            {% for error in form.prioridade.errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; margin-top: 1rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="{{ form.data_encerramento.id_for_label }}">{{ form.data_encerramento.label }}</label>
+                    {{ form.data_encerramento }}
+                    <small class="text-muted" style="font-size: 0.78rem;">
+                        Deixe em branco para manter a tarefa sem prazo (backlog).
+                    </small>
+                    {% if form.data_encerramento.errors %}
+                        <ul class="field-errors">
+                            {% for error in form.data_encerramento.errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+
+                {% if modo_edicao %}
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+                    {{ form.status }}
+                    {% if form.status.errors %}
+                        <ul class="field-errors">
+                            {% for error in form.status.errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group" style="margin-top: 1rem;">
+                <label for="{{ form.descricao.id_for_label }}">{{ form.descricao.label }}</label>
+                {{ form.descricao }}
+                {% if form.descricao.errors %}
+                    <ul class="field-errors">
+                        {% for error in form.descricao.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem;">
+                <button type="submit" class="btn btn-primary">
+                    {% if modo_edicao %}Salvar alterações{% else %}Criar tarefa{% endif %}
+                </button>
+                <a href="{% url 'lista_tarefas' %}" class="btn btn-outline">Cancelar</a>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}
