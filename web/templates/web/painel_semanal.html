@@ -19,18 +19,16 @@
 
     <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
         <!-- Alternador de Modo: Próximos 7 dias vs. Semana Calendário -->
-        <div style="display: inline-flex; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden;">
+        <div class="semana-modo-switch">
             <a
                 href="{% url 'painel_semanal' %}?modo=PROXIMOS_7_DIAS&data={{ resumo.data_referencia|date:'Y-m-d' }}"
                 class="btn btn-sm {% if resumo.modo == 'PROXIMOS_7_DIAS' %}btn-primary{% else %}btn-ghost{% endif %}"
-                style="border-radius: 0; border: none;"
             >
                 Próximos 7 dias
             </a>
             <a
                 href="{% url 'painel_semanal' %}?modo=CALENDARIO&data={{ resumo.data_referencia|date:'Y-m-d' }}"
                 class="btn btn-sm {% if resumo.modo == 'CALENDARIO' %}btn-primary{% else %}btn-ghost{% endif %}"
-                style="border-radius: 0; border: none;"
             >
                 Semana Calendário
             </a>
@@ -62,190 +60,173 @@
 </div>
 
 <!-- Resumo Consolidado da Semana -->
-<div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem;">
-    <div class="card" style="flex: 1; min-width: 180px; margin-bottom: 0; padding: 0.9rem 1.1rem;">
-        <span class="text-muted" style="font-size: 0.82rem;">Eventos ativos na semana</span>
-        <div style="font-size: 1.35rem; font-weight: 700; margin-top: 0.15rem;">
+<div class="semana-kpis">
+    <div class="card semana-kpi-card">
+        <span class="text-muted semana-kpi-label">Eventos ativos na semana</span>
+        <div class="semana-kpi-valor">
             {{ resumo.eventos_da_semana|length }}
         </div>
     </div>
 
-    <div class="card" style="flex: 1; min-width: 180px; margin-bottom: 0; padding: 0.9rem 1.1rem;">
-        <span class="text-muted" style="font-size: 0.82rem;">Tarefas com prazo na semana</span>
-        <div style="font-size: 1.35rem; font-weight: 700; margin-top: 0.15rem;">
+    <div class="card semana-kpi-card">
+        <span class="text-muted semana-kpi-label">Tarefas com prazo na semana</span>
+        <div class="semana-kpi-valor">
             {{ resumo.tarefas_da_semana|length }}
         </div>
     </div>
 
-    <div class="card" style="flex: 1; min-width: 180px; margin-bottom: 0; padding: 0.9rem 1.1rem; {% if resumo.tarefas_atrasadas %}border-left: 4px solid var(--danger);{% endif %}">
-        <span class="text-muted" style="font-size: 0.82rem;">Atrasadas antes da semana</span>
-        <div style="font-size: 1.35rem; font-weight: 700; margin-top: 0.15rem; {% if resumo.tarefas_atrasadas %}color: var(--danger);{% endif %}">
+    <div class="card semana-kpi-card {% if resumo.tarefas_atrasadas %}is-alert{% endif %}">
+        <span class="text-muted semana-kpi-label">Atrasadas antes da semana</span>
+        <div class="semana-kpi-valor {% if resumo.tarefas_atrasadas %}text-danger{% endif %}">
             {{ resumo.tarefas_atrasadas|length }}
         </div>
     </div>
 </div>
 
-<!-- Agrupamento Dia a Dia (7 dias da janela semanal) -->
-<section aria-label="Agenda dia a dia da semana" style="display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1.5rem;">
-    {% for dia in resumo.dias %}
-    <article class="card" style="margin-bottom: 0; padding: 1.1rem 1.25rem; {% if dia.data == resumo.data_referencia %}border-left: 4px solid var(--primary);{% endif %}">
-        <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border-color);">
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
-                <h2 style="margin: 0; font-size: 1.05rem;">
-                    {{ dia.data|date:"l, d/m" }}
-                </h2>
-                {% if dia.data == resumo.data_referencia %}
-                    <span style="padding: 0.12rem 0.5rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background-color: #eff6ff; color: var(--primary);">
-                        Referência
-                    </span>
+<!-- Seção: Agenda dia a dia da semana (Divisão em 2 Blocos) -->
+<section aria-label="Agenda dia a dia da semana" class="semana-agenda-grid">
+    <!-- Bloco Esquerdo: 3 primeiros dias -->
+    <div class="semana-bloco-esq">
+        {% for dia in resumo.dias|slice:":3" %}
+            <article class="card semana-dia-card {% if dia.data == resumo.data_referencia %}is-ref{% endif %}">
+                <header class="semana-dia-header">
+                    <!-- Linha 1: Dia da semana por extenso à esquerda + Data DD-MM-AAAA à direita -->
+                    <div class="semana-dia-linha1">
+                        <h2 class="semana-dia-nome">{{ dia.data|date:"l"|capfirst }}</h2>
+                        <span class="semana-dia-data">{{ dia.data|date:"d-m-Y" }}</span>
+                    </div>
+
+                    <!-- Linha 2 discreta: Quantidade de eventos e tarefas à esquerda + Abrir dia à direita -->
+                    <div class="semana-dia-linha2">
+                        <span class="semana-dia-contagem">
+                            {{ dia.eventos|length }} evento{{ dia.eventos|length|pluralize }} &bull; {{ dia.tarefas|length }} tarefa{{ dia.tarefas|length|pluralize }}
+                        </span>
+                        <a href="{% url 'painel_hoje' %}?data={{ dia.data|date:'Y-m-d' }}" class="semana-abrir-dia">
+                            Abrir dia
+                        </a>
+                    </div>
+                </header>
+
+                {% if dia.eventos or dia.tarefas %}
+                    <div class="semana-dia-itens">
+                        {% for evento in dia.eventos %}
+                            {% include 'web/partials/card_evento.html' with evento=evento %}
+                        {% endfor %}
+
+                        {% for tarefa in dia.tarefas %}
+                            {% include 'web/partials/card_tarefa.html' with tarefa=tarefa %}
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted semana-dia-vazio">
+                        Livre de eventos e prazos de tarefas neste dia.
+                    </p>
                 {% endif %}
-            </div>
+            </article>
+        {% endfor %}
+    </div>
 
-            <div style="display: flex; align-items: center; gap: 0.65rem;">
-                <span class="text-muted" style="font-size: 0.82rem;">
-                    {{ dia.eventos|length }} evento(s) &bull; {{ dia.tarefas|length }} tarefa(s)
-                </span>
-                <a href="{% url 'painel_hoje' %}?data={{ dia.data|date:'Y-m-d' }}" class="btn btn-sm btn-ghost">
-                    Abrir dia
-                </a>
-            </div>
-        </header>
+    <!-- Bloco Direito: 2 dias normais + 2 últimos dias na mesma linha em tamanho menor -->
+    <div class="semana-bloco-dir">
+        {% for dia in resumo.dias|slice:"3:5" %}
+            <article class="card semana-dia-card {% if dia.data == resumo.data_referencia %}is-ref{% endif %}">
+                <header class="semana-dia-header">
+                    <!-- Linha 1: Dia da semana por extenso à esquerda + Data DD-MM-AAAA à direita -->
+                    <div class="semana-dia-linha1">
+                        <h2 class="semana-dia-nome">{{ dia.data|date:"l"|capfirst }}</h2>
+                        <span class="semana-dia-data">{{ dia.data|date:"d-m-Y" }}</span>
+                    </div>
 
-        {% if dia.eventos or dia.tarefas %}
-            <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-                <!-- Eventos do Dia -->
-                {% for evento in dia.eventos %}
-                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.55rem 0.75rem; background-color: var(--bg-muted); border-left: 3px solid {% if evento.area %}{{ evento.area.cor }}{% else %}var(--primary){% endif %}; border-radius: 6px;">
-                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;">
-                        <span style="padding: 0.1rem 0.45rem; border-radius: 4px; font-size: 0.72rem; font-weight: 700; background-color: #dbeafe; color: #1e40af;">
-                            EVENTO
+                    <!-- Linha 2 discreta: Quantidade de eventos e tarefas à esquerda + Abrir dia à direita -->
+                    <div class="semana-dia-linha2">
+                        <span class="semana-dia-contagem">
+                            {{ dia.eventos|length }} evento{{ dia.eventos|length|pluralize }} &bull; {{ dia.tarefas|length }} tarefa{{ dia.tarefas|length|pluralize }}
                         </span>
-                        <strong>{{ evento.nome }}</strong>
+                        <a href="{% url 'painel_hoje' %}?data={{ dia.data|date:'Y-m-d' }}" class="semana-abrir-dia">
+                            Abrir dia
+                        </a>
+                    </div>
+                </header>
 
-                        {% if evento.area %}
-                            <span style="display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background-color: #ffffff;">
-                                <span style="width: 7px; height: 7px; border-radius: 50%; background-color: {{ evento.area.cor }};"></span>
-                                {{ evento.area.nome }}
+                {% if dia.eventos or dia.tarefas %}
+                    <div class="semana-dia-itens">
+                        {% for evento in dia.eventos %}
+                            {% include 'web/partials/card_evento.html' with evento=evento %}
+                        {% endfor %}
+
+                        {% for tarefa in dia.tarefas %}
+                            {% include 'web/partials/card_tarefa.html' with tarefa=tarefa %}
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted semana-dia-vazio">
+                        Livre de eventos e prazos de tarefas neste dia.
+                    </p>
+                {% endif %}
+            </article>
+        {% endfor %}
+
+        <!-- Linha inferior do bloco direito: os 2 últimos dias lado a lado em tamanho menor -->
+        <div class="semana-dias-compactos-row">
+            {% for dia in resumo.dias|slice:"5:" %}
+                <article class="card semana-dia-card is-compacto {% if dia.data == resumo.data_referencia %}is-ref{% endif %}">
+                    <header class="semana-dia-header">
+                        <!-- Linha 1: Dia da semana por extenso à esquerda + Data DD-MM-AAAA à direita -->
+                        <div class="semana-dia-linha1">
+                            <h2 class="semana-dia-nome">{{ dia.data|date:"l"|capfirst }}</h2>
+                            <span class="semana-dia-data">{{ dia.data|date:"d-m-Y" }}</span>
+                        </div>
+
+                        <!-- Linha 2 discreta: Quantidade de eventos e tarefas à esquerda + Abrir dia à direita -->
+                        <div class="semana-dia-linha2">
+                            <span class="semana-dia-contagem">
+                                {{ dia.eventos|length }} ev. &bull; {{ dia.tarefas|length }} tar.
                             </span>
-                        {% endif %}
+                            <a href="{% url 'painel_hoje' %}?data={{ dia.data|date:'Y-m-d' }}" class="semana-abrir-dia">
+                                Abrir dia
+                            </a>
+                        </div>
+                    </header>
 
-                        {% if evento.data_inicio|date:"Y-m-d" != evento.data_fim|date:"Y-m-d" %}
-                            <span style="padding: 0.1rem 0.45rem; border-radius: 4px; font-size: 0.72rem; font-weight: 600; background-color: #fef3c7; color: #92400e;">
-                                {{ evento.data_inicio|date:"d/m" }} até {{ evento.data_fim|date:"d/m" }}
-                            </span>
-                        {% endif %}
-                    </div>
+                    {% if dia.eventos or dia.tarefas %}
+                        <div class="semana-dia-itens">
+                            {% for evento in dia.eventos %}
+                                {% include 'web/partials/card_evento.html' with evento=evento compacto=True %}
+                            {% endfor %}
 
-                    <div class="text-muted" style="font-size: 0.82rem;">
-                        {% if evento.dia_inteiro %}
-                            Dia inteiro
-                        {% else %}
-                            {{ evento.data_inicio|date:"H:i" }} – {{ evento.data_fim|date:"H:i" }}
-                        {% endif %}
-                        &bull; {{ evento.get_status_display }}
-                    </div>
-                </div>
-                {% endfor %}
-
-                <!-- Tarefas do Dia -->
-                {% for tarefa in dia.tarefas %}
-                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.55rem 0.75rem; background-color: #ffffff; border: 1px solid var(--border-color); border-left: 3px solid {% if tarefa.area %}{{ tarefa.area.cor }}{% else %}#94a3b8{% endif %}; border-radius: 6px; {% if tarefa.status == 'CONCLUIDA' %}opacity: 0.68;{% endif %}">
-                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;">
-                        <span style="padding: 0.1rem 0.45rem; border-radius: 4px; font-size: 0.72rem; font-weight: 700; background-color: #f1f5f9; color: var(--text-secondary);">
-                            TAREFA
-                        </span>
-                        <span {% if tarefa.status == 'CONCLUIDA' %}style="text-decoration: line-through;"{% endif %}>
-                            <strong>{{ tarefa.nome }}</strong>
-                        </span>
-
-                        {% if tarefa.area %}
-                            <span style="display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background-color: var(--bg-muted);">
-                                <span style="width: 7px; height: 7px; border-radius: 50%; background-color: {{ tarefa.area.cor }};"></span>
-                                {{ tarefa.area.nome }}
-                            </span>
-                        {% endif %}
-
-                        <span style="padding: 0.1rem 0.45rem; border-radius: 4px; font-size: 0.72rem; font-weight: 600; background-color: var(--bg-muted); color: var(--text-secondary);">
-                            {{ tarefa.get_prioridade_display }}
-                        </span>
-                    </div>
-
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <span class="text-muted" style="font-size: 0.82rem;">
-                            Prazo: {{ tarefa.data_encerramento|date:"H:i" }} &bull; {{ tarefa.get_status_display }}
-                        </span>
-
-                        {% if tarefa.status != 'CONCLUIDA' %}
-                        <form method="post" action="/tarefas/{{ tarefa.pk }}/status/" class="inline-form">
-                            {% csrf_token %}
-                            <input type="hidden" name="status" value="CONCLUIDA">
-                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                            <button type="submit" class="btn btn-sm btn-primary">Concluir</button>
-                        </form>
-                        {% endif %}
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-        {% else %}
-            <p class="text-muted" style="margin: 0; font-size: 0.88rem;">
-                Livre de eventos e prazos de tarefas neste dia.
-            </p>
-        {% endif %}
-    </article>
-    {% endfor %}
+                            {% for tarefa in dia.tarefas %}
+                                {% include 'web/partials/card_tarefa.html' with tarefa=tarefa %}
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted semana-dia-vazio">
+                            Dia livre.
+                        </p>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </div>
+    </div>
 </section>
 
 <!-- Bloco de Tarefas Atrasadas (anteriores ao início da semana) -->
 {% if resumo.tarefas_atrasadas %}
-<section class="card" aria-labelledby="atrasadas-semana-heading" style="border-left: 4px solid var(--danger); background-color: #fffafa;">
-    <header class="page-header" style="margin-bottom: 0.75rem;">
+<section class="card painel-section-atrasadas" aria-labelledby="atrasadas-semana-heading">
+    <header class="painel-section-header">
         <div>
-            <h2 id="atrasadas-semana-heading" style="margin: 0; font-size: 1.1rem; color: var(--danger);">
+            <h2 id="atrasadas-semana-heading" class="painel-section-title text-danger">
                 Tarefas Atrasadas Anteriores à Semana ({{ resumo.tarefas_atrasadas|length }})
             </h2>
-            <p class="text-muted" style="margin: 0.15rem 0 0;">
+            <p class="text-muted painel-section-sub">
                 Pendências ativas vencidas antes de {{ resumo.data_inicio|date:"d/m/Y" }}.
             </p>
         </div>
         <a href="/tarefas/?atrasadas=1" class="btn btn-sm btn-ghost">Ver todas</a>
     </header>
 
-    <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+    <div class="painel-lista-stack">
         {% for tarefa in resumo.tarefas_atrasadas %}
-        <article style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.75rem; background: #ffffff; border: 1px solid #fecaca; border-radius: 8px;">
-            <div>
-                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
-                    <strong>{{ tarefa.nome }}</strong>
-
-                    {% if tarefa.area %}
-                        <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background-color: var(--bg-muted);">
-                            <span style="width: 8px; height: 8px; border-radius: 50%; background-color: {{ tarefa.area.cor }};"></span>
-                            {{ tarefa.area.nome }}
-                        </span>
-                    {% endif %}
-
-                    <span style="padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background-color: #fee2e2; color: #991b1b;">
-                        {{ tarefa.get_prioridade_display }}
-                    </span>
-                </div>
-
-                <div class="text-muted" style="font-size: 0.85rem; margin-top: 0.25rem;">
-                    Venceu em: <strong>{{ tarefa.data_encerramento|date:"d/m/Y \à\s H:i" }}</strong>
-                    &bull; Status: {{ tarefa.get_status_display }}
-                </div>
-            </div>
-
-            <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
-                <form method="post" action="/tarefas/{{ tarefa.pk }}/status/" class="inline-form">
-                    {% csrf_token %}
-                    <input type="hidden" name="status" value="CONCLUIDA">
-                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                    <button type="submit" class="btn btn-sm btn-primary">Concluir</button>
-                </form>
-                <a href="/tarefas/{{ tarefa.pk }}/editar/" class="btn btn-sm btn-outline">Editar</a>
-            </div>
-        </article>
+            {% include 'web/partials/card_tarefa.html' with tarefa=tarefa exibir_prazo_tarefa=True %}
         {% endfor %}
     </div>
 </section>

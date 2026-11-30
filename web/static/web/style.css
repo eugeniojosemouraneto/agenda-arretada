@@ -1463,3 +1463,200 @@ body.modal-open {
     flex-direction: column;
     gap: 0.7rem;
 }
+
+/* ==========================================================================
+   Painel Semana — Grade Assimétrica de 2 Blocos (3 dias | 2 + 2 compactos)
+   ========================================================================== */
+.semana-modo-switch {
+    display: inline-flex;
+    padding: 0.18rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--glass-bg-subtle);
+    border: 1px solid var(--glass-border);
+}
+
+.semana-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin-bottom: 1.35rem;
+}
+
+.semana-kpi-card {
+    margin-bottom: 0;
+    padding: 0.9rem 1.15rem;
+}
+
+.semana-kpi-card.is-alert {
+    border-left: 4px solid var(--danger);
+}
+
+.semana-kpi-label {
+    font-size: 0.82rem;
+}
+
+.semana-kpi-valor {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin-top: 0.15rem;
+}
+
+.semana-kpi-valor.text-danger {
+    color: var(--danger);
+}
+
+/* Grade de 2 blocos: Esquerda (3 dias) | Direita (2 normais + 2 compactos) */
+.semana-agenda-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1.1rem;
+    margin-bottom: 1.5rem;
+}
+
+.semana-bloco-esq,
+.semana-bloco-dir {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.semana-dias-compactos-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+    min-width: 0;
+}
+
+.semana-dia-card {
+    margin-bottom: 0;
+    padding: 1.05rem 1.15rem;
+    min-width: 0;
+}
+
+.semana-dia-card.is-ref {
+    border-left: 4px solid var(--primary);
+}
+
+.semana-dia-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    padding-bottom: 0.65rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+/* Linha 1: Dia por extenso à esquerda + Data DD-MM-AAAA à direita */
+.semana-dia-linha1 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.semana-dia-nome {
+    margin: 0;
+    font-size: 1.06rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.semana-dia-data {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Linha 2 discreta: Quantidade à esquerda + Abrir dia à direita */
+.semana-dia-linha2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.semana-abrir-dia {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--primary);
+    white-space: nowrap;
+}
+
+.semana-abrir-dia:hover {
+    text-decoration: underline;
+}
+
+.semana-dia-itens {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.semana-dia-vazio {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+/* Ajustes para os 2 últimos dias compactos lado a lado no bloco direito */
+.semana-dia-card.is-compacto {
+    padding: 0.85rem 0.9rem;
+}
+
+.semana-dia-card.is-compacto .semana-dia-nome {
+    font-size: 0.94rem;
+}
+
+.semana-dia-card.is-compacto .semana-dia-data {
+    font-size: 0.76rem;
+}
+
+.semana-dia-card.is-compacto .semana-dia-linha2 {
+    font-size: 0.74rem;
+}
+
+.semana-dia-card.is-compacto .evento-row {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 0.45rem;
+}
+
+.semana-dia-card.is-compacto .evento-hora-principal {
+    font-size: 0.78rem;
+}
+
+.semana-dia-card.is-compacto .evento-mini-card,
+.semana-dia-card.is-compacto .tarefa-row {
+    padding: 0.55rem 0.65rem;
+    gap: 0.45rem;
+}
+
+.semana-dia-card.is-compacto .evento-mini-titulo,
+.semana-dia-card.is-compacto .tarefa-titulo {
+    font-size: 0.84rem;
+}
+
+.semana-dia-card.is-compacto .tarefa-status-pill {
+    padding: 0.2rem 0.42rem;
+    font-size: 0.68rem;
+}
+
+@media (max-width: 960px) {
+    .semana-agenda-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 720px) {
+    .semana-kpis {
+        grid-template-columns: 1fr;
+    }
+
+    .semana-dias-compactos-row {
+        grid-template-columns: 1fr;
+    }
+}
