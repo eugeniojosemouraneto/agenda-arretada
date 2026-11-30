@@ -1,15 +1,31 @@
 /* ==========================================================================
-   Agenda Arretada — Estilos Globais Responsivos (MVP 01)
+   Agenda Arretada — Estilos Globais Responsivos (MVP 1.1 - Glassmorfismo)
    ========================================================================== */
 
 :root {
-    --bg-page: #f8fafc;
-    --bg-surface: #ffffff;
-    --bg-muted: #f1f5f9;
+    /* Tokens de Glassmorfismo */
+    --glass-bg: rgba(255, 255, 255, 0.58);
+    --glass-bg-strong: rgba(255, 255, 255, 0.76);
+    --glass-bg-subtle: rgba(255, 255, 255, 0.36);
+    --glass-bg-hover: rgba(255, 255, 255, 0.82);
+    --glass-border: rgba(255, 255, 255, 0.65);
+    --glass-border-subtle: rgba(255, 255, 255, 0.42);
+    --glass-blur: blur(14px);
+    --glass-blur-strong: blur(20px);
+    --glass-shadow: 0 8px 32px rgba(15, 23, 42, 0.08);
+    --glass-shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.05);
+
+    /* Gradiente Base de Página */
+    --bg-gradient: linear-gradient(135deg, #e0ecff 0%, #eef2ff 45%, #f5f3ff 75%, #e6f4f1 100%);
+
+    /* Compatibilidade e Tipografia */
+    --bg-page: #eef2ff;
+    --bg-surface: var(--glass-bg);
+    --bg-muted: rgba(241, 245, 249, 0.65);
     --text-primary: #0f172a;
-    --text-secondary: #475569;
+    --text-secondary: #334155;
     --text-muted: #64748b;
-    --border-color: #e2e8f0;
+    --border-color: var(--glass-border);
 
     --primary: #2563eb;
     --primary-hover: #1d4ed8;
@@ -18,10 +34,11 @@
     --success: #16a34a;
     --warning: #d97706;
 
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 18px;
+    --shadow-sm: var(--glass-shadow-sm);
+    --shadow-md: var(--glass-shadow);
 }
 
 *,
@@ -33,6 +50,8 @@
 body {
     margin: 0;
     min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
     display: flex;
     flex-direction: column;
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -40,6 +59,49 @@ body {
     line-height: 1.5;
     color: var(--text-primary);
     background-color: var(--bg-page);
+    background-image: var(--bg-gradient);
+    background-attachment: fixed;
+}
+
+/* Camada Decorativa de Fundo (Profundidade para o Vidro Fosco)
+   -------------------------------------------------------------------------- */
+.bg-orbs {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.bg-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(72px);
+    opacity: 0.65;
+}
+
+.bg-orb-1 {
+    width: 420px;
+    height: 420px;
+    top: -110px;
+    left: -90px;
+    background: radial-gradient(circle, rgba(96, 165, 250, 0.55) 0%, rgba(96, 165, 250, 0) 70%);
+}
+
+.bg-orb-2 {
+    width: 480px;
+    height: 480px;
+    top: 28%;
+    right: -130px;
+    background: radial-gradient(circle, rgba(167, 139, 250, 0.45) 0%, rgba(167, 139, 250, 0) 70%);
+}
+
+.bg-orb-3 {
+    width: 390px;
+    height: 390px;
+    bottom: -120px;
+    left: 22%;
+    background: radial-gradient(circle, rgba(52, 211, 153, 0.38) 0%, rgba(52, 211, 153, 0) 70%);
 }
 
 a {
