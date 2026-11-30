@@ -1394,3 +1394,72 @@ body.modal-open {
         height: 46px;
     }
 }
+
+/* ==========================================================================
+   Painel Hoje — Seções de Eventos, Tarefas do Dia e Listas Empilhadas
+   ========================================================================== */
+.painel-section-atrasadas {
+    border-left: 4px solid var(--danger);
+    background-color: rgba(255, 250, 250, 0.72);
+}
+
+.painel-section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.95rem;
+}
+
+.painel-section-title {
+    margin: 0;
+    font-size: 1.18rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.painel-section-title.text-danger {
+    color: var(--danger);
+}
+
+.painel-section-sub {
+    margin: 0.15rem 0 0;
+    font-size: 0.85rem;
+}
+
+.painel-section-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+/* Cabeçalho específico de Tarefas do dia (destaque à esquerda + contagem discreta à direita) */
+.painel-tarefas-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.95rem;
+}
+
+.painel-tarefas-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 750;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+}
+
+.painel-contagem-discreta {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.painel-lista-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
