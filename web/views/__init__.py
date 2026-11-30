@@ -19,6 +19,14 @@ from .paineis import (
     painel_semanal
 )
 
+from .tarefas import (
+    alterar_status_tarefa_view,
+    criar_tarefa_view,
+    editar_tarefa_view,
+    excluir_tarefa_view,
+    lista_tarefas,
+)
+
 
 __all__ = [
     # Areas
@@ -38,4 +46,11 @@ __all__ = [
     # Paineis
     'painel_hoje',
     'painel_semanal',
+
+    # Tarefas
+    'alterar_status_tarefa_view',
+    'criar_tarefa_view',
+    'editar_tarefa_view',
+    'excluir_tarefa_view',
+    'lista_tarefas',
 ]

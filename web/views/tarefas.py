@@ -1,0 +1,262 @@
+from typing import Optional
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import redirect, render
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from agenda.exceptions import (
+    PermissaoNegadaError,
+    RecursoNaoEncontradoError,
+    RegraNegocioError,
+)
+from agenda.models import Area, Tarefa
+from agenda.services import (
+    alterar_status_tarefa,
+    criar_tarefa,
+    editar_tarefa,
+    excluir_tarefa,
+    listar_areas,
+    listar_tarefas,
+    obter_fuso_local,
+)
+from web.forms import TarefaForm
+
+
+def _obter_tarefa_usuario_ou_redirecionar(
+    request: HttpRequest,
+    tarefa_id: int,
+) -> Optional[Tarefa]:
+    tarefa: Optional[Tarefa] = (
+        Tarefa.objects.select_related('area').filter(pk=tarefa_id).first()
+    )
+    if tarefa is None:
+        messages.error(request, 'Tarefa não encontrada.')
+        return None
+    if tarefa.usuario_id != request.user.pk:
+        messages.error(request, 'Você não tem permissão para acessar esta tarefa.')
+        return None
+    return tarefa
+
+
+def _redirecionar_next_seguro(
+    request: HttpRequest,
+    fallback: str = 'lista_tarefas',
+) -> HttpResponse:
+    destino: str = (request.POST.get('next') or request.GET.get('next') or '').strip()
+    if destino and url_has_allowed_host_and_scheme(
+        url=destino,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect(destino)
+    return redirect(fallback)
+
+
+@login_required
+def lista_tarefas(request: HttpRequest) -> HttpResponse:
+    aba_bruta: str = (request.GET.get('aba') or 'ativas').strip().lower()
+    abas_validas = {'ativas', 'concluidas', 'nao_concluidas', 'todas'}
+    aba: str = aba_bruta if aba_bruta in abas_validas else 'ativas'
+
+    area_id_str: str = (request.GET.get('area') or '').strip()
+    prioridade_filtro: str = (request.GET.get('prioridade') or '').strip().upper()
+    apenas_atrasadas: bool = request.GET.get('atrasadas') == '1'
+    apenas_sem_prazo: bool = request.GET.get('sem_prazo') == '1'
+
+    area_id: Optional[int] = int(area_id_str) if area_id_str.isdigit() else None
+    prioridade_valida: Optional[str] = (
+        prioridade_filtro if prioridade_filtro in Tarefa.Prioridade.values else None
+    )
+
+    apenas_ativas = False
+    status_filtro: Optional[str] = None
+    if aba == 'ativas':
+        apenas_ativas = True
+    elif aba == 'concluidas':
+        status_filtro = Tarefa.Status.CONCLUIDA
+    elif aba == 'nao_concluidas':
+        status_filtro = Tarefa.Status.NAO_CONCLUIDA
+
+    tarefas_qs = listar_tarefas(
+        usuario=request.user,
+        area_id=area_id,
+        status=status_filtro,
+        apenas_ativas=apenas_ativas,
+        atrasadas=apenas_atrasadas,
+        sem_prazo=apenas_sem_prazo,
+    )
+    if prioridade_valida is not None:
+        tarefas_qs = tarefas_qs.filter(prioridade=prioridade_valida)
+
+    areas = listar_areas(usuario=request.user, incluir_arquivadas=True)
+
+    return render(
+        request,
+        'web/tarefas/lista_tarefas.html',
+        {
+            'tarefas': tarefas_qs,
+            'areas': areas,
+            'aba': aba,
+            'agora': timezone.now(),
+            'prioridade_choices': Tarefa.Prioridade.choices,
+            'filtros': {
+                'area': area_id,
+                'prioridade': prioridade_valida or '',
+                'atrasadas': apenas_atrasadas,
+                'sem_prazo': apenas_sem_prazo,
+            },
+        },
+    )
+
+
+@login_required
+def criar_tarefa_view(request: HttpRequest) -> HttpResponse:
+    if request.method == 'POST':
+        form = TarefaForm(request.POST, usuario=request.user)
+        if form.is_valid():
+            dados = form.cleaned_data
+            area_selecionada: Optional[Area] = dados.get('area')
+            try:
+                criar_tarefa(
+                    usuario=request.user,
+                    nome=dados['nome'],
+                    area_id=area_selecionada.pk if area_selecionada else None,
+                    descricao=dados.get('descricao', ''),
+                    prioridade=dados.get('prioridade') or Tarefa.Prioridade.MEDIA,
+                    data_encerramento=dados.get('data_encerramento'),
+                )
+            except (RegraNegocioError, PermissaoNegadaError, ValueError) as exc:
+                form.add_error(None, str(exc))
+                messages.error(request, 'Não foi possível criar a tarefa.')
+            else:
+                messages.success(request, 'Tarefa criada com sucesso!')
+                return redirect('lista_tarefas')
+        else:
+            messages.error(request, 'Por favor, corrija os erros destacados no formulário.')
+    else:
+        form = TarefaForm(usuario=request.user)
+
+    return render(
+        request,
+        'web/tarefas/form_tarefa.html',
+        {
+            'form': form,
+            'modo_edicao': False,
+        },
+    )
+
+
+@login_required
+def editar_tarefa_view(request: HttpRequest, tarefa_id: int) -> HttpResponse:
+    tarefa: Optional[Tarefa] = _obter_tarefa_usuario_ou_redirecionar(request, tarefa_id)
+    if tarefa is None:
+        return redirect('lista_tarefas')
+
+    if request.method == 'POST':
+        form = TarefaForm(
+            request.POST,
+            usuario=request.user,
+            area_atual_id=tarefa.area_id,
+        )
+        if form.is_valid():
+            dados = form.cleaned_data
+            area_selecionada: Optional[Area] = dados.get('area')
+            prazo_informado = dados.get('data_encerramento')
+            status_escolhido: str = dados.get('status') or tarefa.status
+
+            try:
+                editar_tarefa(
+                    usuario=request.user,
+                    tarefa_id=tarefa.pk,
+                    nome=dados['nome'],
+                    area_id=area_selecionada.pk if area_selecionada else None,
+                    remover_area=area_selecionada is None,
+                    descricao=dados.get('descricao', ''),
+                    status=status_escolhido,
+                    prioridade=dados.get('prioridade'),
+                    data_encerramento=prazo_informado,
+                    remover_prazo=prazo_informado is None,
+                )
+            except (RegraNegocioError, ValueError) as exc:
+                form.add_error(None, str(exc))
+                messages.error(request, 'Não foi possível atualizar a tarefa.')
+            except (PermissaoNegadaError, RecursoNaoEncontradoError) as exc:
+                messages.error(request, str(exc))
+                return redirect('lista_tarefas')
+            else:
+                messages.success(request, 'Tarefa atualizada com sucesso!')
+                return redirect('lista_tarefas')
+        else:
+            messages.error(request, 'Por favor, corrija os erros destacados no formulário.')
+    else:
+        fuso_local = obter_fuso_local()
+        prazo_local = (
+            timezone.localtime(tarefa.data_encerramento, timezone=fuso_local)
+            if tarefa.data_encerramento
+            else None
+        )
+        form = TarefaForm(
+            usuario=request.user,
+            area_atual_id=tarefa.area_id,
+            initial={
+                'nome': tarefa.nome,
+                'area': tarefa.area_id,
+                'prioridade': tarefa.prioridade,
+                'data_encerramento': prazo_local,
+                'status': tarefa.status,
+                'descricao': tarefa.descricao,
+            },
+        )
+
+    return render(
+        request,
+        'web/tarefas/form_tarefa.html',
+        {
+            'form': form,
+            'modo_edicao': True,
+            'tarefa': tarefa,
+        },
+    )
+
+
+@login_required
+@require_POST
+def alterar_status_tarefa_view(request: HttpRequest, tarefa_id: int) -> HttpResponse:
+    novo_status: str = (request.POST.get('status') or '').strip().upper()
+    try:
+        tarefa = alterar_status_tarefa(
+            usuario=request.user,
+            tarefa_id=tarefa_id,
+            novo_status=novo_status,
+        )
+    except (PermissaoNegadaError, RecursoNaoEncontradoError, ValueError) as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(
+            request,
+            f'Status da tarefa "{tarefa.nome}" alterado para {tarefa.get_status_display()}.',
+        )
+
+    return _redirecionar_next_seguro(request, fallback='lista_tarefas')
+
+
+@login_required
+@require_POST
+def excluir_tarefa_view(request: HttpRequest, tarefa_id: int) -> HttpResponse:
+    tarefa: Optional[Tarefa] = _obter_tarefa_usuario_ou_redirecionar(request, tarefa_id)
+    if tarefa is None:
+        return redirect('lista_tarefas')
+
+    nome_tarefa: str = tarefa.nome
+    try:
+        excluir_tarefa(usuario=request.user, tarefa_id=tarefa.pk)
+    except (PermissaoNegadaError, RecursoNaoEncontradoError) as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, f'Tarefa "{nome_tarefa}" excluída com sucesso.')
+
+    return _redirecionar_next_seguro(request, fallback='lista_tarefas')

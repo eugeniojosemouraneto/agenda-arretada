@@ -18,8 +18,14 @@ from web.views import (
     # Paineis
     painel_hoje,
     painel_semanal,
-)
 
+    # Tarefas
+    alterar_status_tarefa_view,
+    criar_tarefa_view,
+    editar_tarefa_view,
+    excluir_tarefa_view,
+    lista_tarefas,
+)
 
 
 urlpatterns = [
@@ -40,4 +46,11 @@ urlpatterns = [
     # Paineis
     path('', painel_hoje, name='painel_hoje'),
     path('semana/', painel_semanal, name='painel_semanal'),
+
+    # Tarefas
+    path('tarefas/', lista_tarefas, name='lista_tarefas'),
+    path('tarefas/nova/', criar_tarefa_view, name='criar_tarefa'),
+    path('tarefas/<int:tarefa_id>/editar/', editar_tarefa_view, name='editar_tarefa'),
+    path('tarefas/<int:tarefa_id>/status/', alterar_status_tarefa_view, name='alterar_status_tarefa'),
+    path('tarefas/<int:tarefa_id>/excluir/', excluir_tarefa_view, name='excluir_tarefa'),
 ]
