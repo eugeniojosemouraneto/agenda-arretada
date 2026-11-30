@@ -1,0 +1,150 @@
+{% extends 'global/base.html' %}
+
+{% block title %}{% if modo_edicao %}Editar Evento{% else %}Novo Evento{% endif %} — Agenda Arretada{% endblock %}
+
+{% block content %}
+<div style="max-width: 620px; margin: 0 auto;">
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">
+                {% if modo_edicao %}Editar Evento{% else %}Novo Evento{% endif %}
+            </h1>
+            <p class="text-muted" style="margin: 0.2rem 0 0;">
+                {% if modo_edicao %}
+                    Atualize os horários, área ou detalhes do compromisso <strong>{{ evento.nome }}</strong>.
+                {% else %}
+                    Registre um compromisso pontual ou de múltiplos dias na sua agenda.
+                {% endif %}
+            </p>
+        </div>
+
+        <a href="{% url 'lista_eventos' %}" class="btn btn-sm btn-outline">&larr; Voltar</a>
+    </header>
+
+    <section class="card">
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-error" role="alert" style="margin-bottom: 1rem;">
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="{{ form.nome.id_for_label }}">{{ form.nome.label }} *</label>
+                {{ form.nome }}
+                {% if form.nome.errors %}
+                    <ul class="field-errors">
+                        {% for error in form.nome.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.area.id_for_label }}">{{ form.area.label }}</label>
+                {{ form.area }}
+                {% if form.area.errors %}
+                    <ul class="field-errors">
+                        {% for error in form.area.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="{{ form.data_inicio.id_for_label }}">{{ form.data_inicio.label }} *</label>
+                    {{ form.data_inicio }}
+                    {% if form.data_inicio.errors %}
+                        <ul class="field-errors">
+                            {% for error in form.data_inicio.errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="{{ form.data_fim.id_for_label }}">{{ form.data_fim.label }}</label>
+                    {{ form.data_fim }}
+                    <small class="text-muted" style="font-size: 0.78rem;">
+                        Opcional (se vazio, assume o mesmo horário do início).
+                    </small>
+                    {% if form.data_fim.errors %}
+                        <ul class="field-errors">
+                            {% for error in form.data_fim.errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 0.9rem;">
+                <label style="display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 500; cursor: pointer;">
+                    {{ form.dia_inteiro }}
+                    <span>{{ form.dia_inteiro.label }}</span>
+                </label>
+                {% if form.dia_inteiro.errors %}
+                    <ul class="field-errors">
+                        {% for error in form.dia_inteiro.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.local_ou_link.id_for_label }}">{{ form.local_ou_link.label }}</label>
+                {{ form.local_ou_link }}
+                {% if form.local_ou_link.errors %}
+                    <ul class="field-errors">
+                        {% for error in form.local_ou_link.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            {% if modo_edicao %}
+            <div class="form-group">
+                <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+                {{ form.status }}
+                {% if form.status.errors %}
+                    <ul class="field-errors">
+                        {% for error in form.status.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="{{ form.descricao.id_for_label }}">{{ form.descricao.label }}</label>
+                {{ form.descricao }}
+                {% if form.descricao.errors %}
+                    <ul class="field-errors">
+                        {% for error in form.descricao.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem;">
+                <button type="submit" class="btn btn-primary">
+                    {% if modo_edicao %}Salvar alterações{% else %}Criar evento{% endif %}
+                </button>
+                <a href="{% url 'lista_eventos' %}" class="btn btn-outline">Cancelar</a>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

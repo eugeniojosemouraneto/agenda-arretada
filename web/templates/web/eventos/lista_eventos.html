@@ -1,0 +1,210 @@
+{% extends 'global/base.html' %}
+
+{% block title %}Eventos — Agenda Arretada{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Eventos</h1>
+        <p class="text-muted" style="margin: 0.2rem 0 0;">
+            Gerencie seus compromissos pontuais e eventos de múltiplos dias.
+        </p>
+    </div>
+
+    <a href="{% url 'criar_evento' %}" class="btn btn-primary">+ Novo Evento</a>
+</div>
+
+<!-- Barra de Filtros -->
+<section class="card" aria-label="Filtros de eventos">
+    <form method="get" action="{% url 'lista_eventos' %}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.85rem; align-items: end;">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="filtro-data-inicial">Data inicial</label>
+                <input
+                    id="filtro-data-inicial"
+                    type="date"
+                    name="data_inicial"
+                    value="{{ filtros.data_inicial }}"
+                >
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="filtro-data-final">Data final</label>
+                <input
+                    id="filtro-data-final"
+                    type="date"
+                    name="data_final"
+                    value="{{ filtros.data_final }}"
+                >
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="filtro-area">Área</label>
+                <select id="filtro-area" name="area">
+                    <option value="">Todas as áreas</option>
+                    {% for area in areas %}
+                        <option value="{{ area.pk }}" {% if filtros.area == area.pk %}selected{% endif %}>
+                            {{ area.nome }}{% if area.foi_arquivado %} (Arquivada){% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="filtro-status">Status</label>
+                <select id="filtro-status" name="status">
+                    <option value="">Todos os status</option>
+                    {% for valor, rotulo in status_choices %}
+                        <option value="{{ valor }}" {% if filtros.status == valor %}selected{% endif %}>
+                            {{ rotulo }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border-color);">
+            <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.9rem; cursor: pointer;">
+                <input
+                    type="checkbox"
+                    name="todos"
+                    value="1"
+                    {% if filtros.todos %}checked{% endif %}
+                >
+                Incluir eventos passados (ignorar data inicial padrão)
+            </label>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                <a href="{% url 'lista_eventos' %}" class="btn btn-sm btn-ghost">Limpar filtros</a>
+                <button type="submit" class="btn btn-sm btn-primary">Filtrar</button>
+            </div>
+        </div>
+    </form>
+</section>
+
+<!-- Listagem Cronológica -->
+{% if eventos %}
+    <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+        {% for evento in eventos %}
+        <article
+            class="card"
+            style="margin-bottom: 0; border-left: 5px solid {% if evento.area %}{{ evento.area.cor }}{% else %}var(--primary){% endif %}; {% if evento.status == 'CANCELADO' %}opacity: 0.72;{% endif %}"
+        >
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.85rem;">
+                <div style="flex: 1; min-width: 240px;">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
+                        <h2 style="margin: 0; font-size: 1.1rem; {% if evento.status == 'CANCELADO' %}text-decoration: line-through;{% endif %}">
+                            {{ evento.nome }}
+                        </h2>
+
+                        {% if evento.area %}
+                            <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background-color: var(--bg-muted);">
+                                <span style="width: 8px; height: 8px; border-radius: 50%; background-color: {{ evento.area.cor }};"></span>
+                                {{ evento.area.nome }}
+                            </span>
+                        {% endif %}
+
+                        {% if evento.dia_inteiro %}
+                            <span style="padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background-color: #eff6ff; color: #1e40af;">
+                                Dia inteiro
+                            </span>
+                        {% endif %}
+
+                        {% if evento.data_inicio|date:"Y-m-d" != evento.data_fim|date:"Y-m-d" %}
+                            <span style="padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background-color: #fef3c7; color: #92400e;">
+                                Multi-dias ({{ evento.data_inicio|date:"d/m" }} até {{ evento.data_fim|date:"d/m" }})
+                            </span>
+                        {% endif %}
+
+                        <span style="padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background-color: var(--bg-muted); color: var(--text-secondary);">
+                            {{ evento.get_status_display }}
+                        </span>
+                    </div>
+
+                    <div class="text-muted" style="font-size: 0.88rem; margin-top: 0.35rem;">
+                        {% if evento.dia_inteiro %}
+                            Data: <strong>{{ evento.data_inicio|date:"d/m/Y" }}</strong>
+                            {% if evento.data_inicio|date:"Y-m-d" != evento.data_fim|date:"Y-m-d" %}
+                                até <strong>{{ evento.data_fim|date:"d/m/Y" }}</strong>
+                            {% endif %}
+                        {% else %}
+                            Início: <strong>{{ evento.data_inicio|date:"d/m/Y \à\s H:i" }}</strong>
+                            &bull; Término: <strong>{{ evento.data_fim|date:"d/m/Y \à\s H:i" }}</strong>
+                        {% endif %}
+                    </div>
+
+                    {% if evento.local_ou_link %}
+                        <div style="font-size: 0.88rem; margin-top: 0.3rem;">
+                            Local/Link:
+                            {% if evento.local_ou_link|slice:":7" == "http://" or evento.local_ou_link|slice:":8" == "https://" %}
+                                <a href="{{ evento.local_ou_link }}" target="_blank" rel="noopener noreferrer">
+                                    {{ evento.local_ou_link }}
+                                </a>
+                            {% else %}
+                                <span>{{ evento.local_ou_link }}</span>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+
+                    {% if evento.descricao %}
+                        <p class="text-muted" style="margin: 0.45rem 0 0; font-size: 0.88rem;">
+                            {{ evento.descricao }}
+                        </p>
+                    {% endif %}
+                </div>
+
+                <!-- Ações Rápidas de Presença, Edição e Exclusão -->
+                <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;">
+                    {% if evento.status != 'PARTICIPEI' %}
+                    <form method="post" action="{% url 'alterar_status_evento' evento.pk %}" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="PARTICIPEI">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-sm btn-outline">Participei</button>
+                    </form>
+                    {% endif %}
+
+                    {% if evento.status != 'FALTEI' %}
+                    <form method="post" action="{% url 'alterar_status_evento' evento.pk %}" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="FALTEI">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-sm btn-outline">Faltei</button>
+                    </form>
+                    {% endif %}
+
+                    {% if evento.status != 'CANCELADO' %}
+                    <form method="post" action="{% url 'alterar_status_evento' evento.pk %}" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="CANCELADO">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-sm btn-ghost">Cancelar</button>
+                    </form>
+                    {% endif %}
+
+                    <a href="{% url 'editar_evento' evento.pk %}" class="btn btn-sm btn-outline">Editar</a>
+
+                    <form
+                        method="post"
+                        action="{% url 'excluir_evento' evento.pk %}"
+                        class="inline-form"
+                        onsubmit="return confirm('Tem certeza que deseja excluir o evento &quot;{{ evento.nome|escapejs }}&quot;?');"
+                    >
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-sm btn-danger">Excluir</button>
+                    </form>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <section class="card" style="text-align: center; padding: 2rem 1rem;">
+        <p class="text-muted" style="margin: 0 0 1rem;">
+            Nenhum evento encontrado para os filtros selecionados.
+        </p>
+        <a href="{% url 'criar_evento' %}" class="btn btn-primary">+ Agendar evento</a>
+    </section>
+{% endif %}
+{% endblock %}
