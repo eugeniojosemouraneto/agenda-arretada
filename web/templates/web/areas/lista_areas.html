@@ -1,0 +1,109 @@
+{% extends 'global/base.html' %}
+
+{% block title %}Áreas — Agenda Arretada{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Áreas</h1>
+        <p class="text-muted" style="margin: 0.2rem 0 0;">
+            Organize seus eventos e tarefas por contextos de vida, rotina ou projeto.
+        </p>
+    </div>
+
+    <a href="{% url 'criar_area' %}" class="btn btn-primary">+ Nova Área</a>
+</div>
+
+<!-- Abas Ativas vs. Arquivadas -->
+<div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+    <a
+        href="{% url 'lista_areas' %}?aba=ativas"
+        class="btn btn-sm {% if aba == 'ativas' %}btn-primary{% else %}btn-outline{% endif %}"
+    >
+        Áreas Ativas ({{ total_ativas }})
+    </a>
+    <a
+        href="{% url 'lista_areas' %}?aba=arquivadas"
+        class="btn btn-sm {% if aba == 'arquivadas' %}btn-primary{% else %}btn-outline{% endif %}"
+    >
+        Áreas Arquivadas ({{ total_arquivadas }})
+    </a>
+</div>
+
+{% if areas %}
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
+        {% for area in areas %}
+        <article
+            class="card"
+            style="margin-bottom: 0; display: flex; flex-direction: column; justify-content: space-between; border-left: 6px solid {{ area.cor|default:'#3B82F6' }}; {% if area.foi_arquivado %}opacity: 0.82;{% endif %}"
+        >
+            <div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.45rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span
+                            style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: {{ area.cor|default:'#3B82F6' }}; flex-shrink: 0;"
+                            title="Cor: {{ area.cor }}"
+                        ></span>
+                        <h2 style="margin: 0; font-size: 1.1rem;">{{ area.nome }}</h2>
+                    </div>
+
+                    {% if area.foi_arquivado %}
+                        <span style="padding: 0.12rem 0.5rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background-color: var(--bg-muted); color: var(--text-secondary);">
+                            Arquivada
+                        </span>
+                    {% endif %}
+                </div>
+
+                {% if area.descricao %}
+                    <p class="text-muted" style="margin: 0 0 0.75rem; font-size: 0.9rem;">
+                        {{ area.descricao }}
+                    </p>
+                {% else %}
+                    <p class="text-muted" style="margin: 0 0 0.75rem; font-size: 0.85rem; font-style: italic;">
+                        Sem descrição cadastrada.
+                    </p>
+                {% endif %}
+
+                {% if area.foi_arquivado and area.data_arquivamento %}
+                    <p class="text-muted" style="margin: 0 0 0.75rem; font-size: 0.8rem;">
+                        Arquivada em {{ area.data_arquivamento|date:"d/m/Y \à\s H:i" }}
+                    </p>
+                {% endif %}
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color);">
+                <a href="{% url 'editar_area' area.pk %}" class="btn btn-sm btn-outline">
+                    Editar
+                </a>
+
+                <form method="post" action="{% url 'alternar_arquivo_area' area.pk %}" class="inline-form">
+                    {% csrf_token %}
+                    {% if area.foi_arquivado %}
+                        <button type="submit" class="btn btn-sm btn-outline">Desarquivar</button>
+                    {% else %}
+                        <button type="submit" class="btn btn-sm btn-ghost">Arquivar</button>
+                    {% endif %}
+                </form>
+
+                <a href="{% url 'excluir_area' area.pk %}" class="btn btn-sm btn-danger" style="margin-left: auto;">
+                    Excluir
+                </a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <section class="card" style="text-align: center; padding: 2rem 1rem;">
+        {% if aba == 'arquivadas' %}
+            <p class="text-muted" style="margin: 0;">
+                Você não possui nenhuma área arquivada no momento.
+            </p>
+        {% else %}
+            <p class="text-muted" style="margin: 0 0 1rem;">
+                Você ainda não cadastrou nenhuma área ativa.
+            </p>
+            <a href="{% url 'criar_area' %}" class="btn btn-primary">Criar primeira área</a>
+        {% endif %}
+    </section>
+{% endif %}
+{% endblock %}

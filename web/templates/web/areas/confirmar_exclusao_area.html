@@ -1,0 +1,88 @@
+{% extends 'global/base.html' %}
+
+{% block title %}Excluir Área ({{ area.nome }}) — Agenda Arretada{% endblock %}
+
+{% block content %}
+<div style="max-width: 620px; margin: 0 auto;">
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">Excluir Área</h1>
+            <p class="text-muted" style="margin: 0.2rem 0 0;">
+                Confirme como deseja tratar os registros vinculados antes de remover a área.
+            </p>
+        </div>
+
+        <a href="{% url 'lista_areas' %}" class="btn btn-sm btn-outline">&larr; Voltar</a>
+    </header>
+
+    <section class="card" style="border-left: 6px solid {{ area.cor|default:'#3B82F6' }};">
+        <div style="margin-bottom: 1rem;">
+            <span class="text-muted" style="font-size: 0.85rem;">Área selecionada para exclusão:</span>
+            <h2 style="margin: 0.2rem 0 0.4rem; font-size: 1.2rem;">{{ area.nome }}</h2>
+            {% if area.descricao %}
+                <p class="text-muted" style="margin: 0; font-size: 0.9rem;">{{ area.descricao }}</p>
+            {% endif %}
+        </div>
+
+        <div class="alert alert-warning" role="status" style="margin-bottom: 1.25rem;">
+            <strong>Itens vinculados encontrados:</strong>
+            {{ total_eventos }} evento(s) e {{ total_tarefas }} tarefa(s)
+            (total de <strong>{{ total_vinculados }}</strong> registro(s)).
+        </div>
+
+        <form method="post" action="{% url 'excluir_area' area.pk %}">
+            {% csrf_token %}
+
+            <fieldset style="border: none; padding: 0; margin: 0 0 1.25rem; display: flex; flex-direction: column; gap: 0.85rem;">
+                <legend style="font-weight: 700; margin-bottom: 0.5rem;">
+                    Escolha o modo de exclusão:
+                </legend>
+
+                <!-- Opção 1: Desvincular itens (Padrão / Seguro) -->
+                <label style="display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.9rem; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; background-color: var(--bg-surface);">
+                    <input
+                        type="radio"
+                        name="modo_exclusao"
+                        value="desvincular"
+                        checked
+                        style="margin-top: 0.25rem;"
+                    >
+                    <div>
+                        <strong>Excluir apenas a área (Recomendado)</strong>
+                        <p class="text-muted" style="margin: 0.2rem 0 0; font-size: 0.88rem;">
+                            Remove somente a área <strong>{{ area.nome }}</strong>. Todos os {{ total_eventos }} evento(s) e {{ total_tarefas }} tarefa(s) continuam salvos no sistema sem área vinculada.
+                        </p>
+                    </div>
+                </label>
+
+                <!-- Opção 2: Exclusão em cascata (Destrutiva) -->
+                <label style="display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.9rem; border: 1px solid #fecaca; border-radius: 8px; cursor: pointer; background-color: #fef2f2;">
+                    <input
+                        type="radio"
+                        name="modo_exclusao"
+                        value="cascata"
+                        style="margin-top: 0.25rem;"
+                    >
+                    <div>
+                        <strong style="color: var(--danger);">
+                            Excluir a área e todos os eventos e tarefas vinculados (Irreversível)
+                        </strong>
+                        <p style="margin: 0.2rem 0 0; font-size: 0.88rem; color: #991b1b;">
+                            Apaga definitivamente a área <strong>{{ area.nome }}</strong> junto com os {{ total_eventos }} evento(s) e {{ total_tarefas }} tarefa(s) associados a ela.
+                        </p>
+                    </div>
+                </label>
+            </fieldset>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.65rem;">
+                <button type="submit" class="btn btn-danger">
+                    Confirmar exclusão
+                </button>
+                <a href="{% url 'lista_areas' %}" class="btn btn-outline">
+                    Cancelar
+                </a>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

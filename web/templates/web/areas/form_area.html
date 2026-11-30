@@ -1,0 +1,90 @@
+{% extends 'global/base.html' %}
+
+{% block title %}{% if modo_edicao %}Editar Área{% else %}Nova Área{% endif %} — Agenda Arretada{% endblock %}
+
+{% block content %}
+<div style="max-width: 560px; margin: 0 auto;">
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">
+                {% if modo_edicao %}Editar Área{% else %}Nova Área{% endif %}
+            </h1>
+            <p class="text-muted" style="margin: 0.2rem 0 0;">
+                {% if modo_edicao %}
+                    Atualize o nome, descrição ou cor de identificação da área <strong>{{ area.nome }}</strong>.
+                {% else %}
+                    Crie um agrupador para organizar seus eventos e tarefas.
+                {% endif %}
+            </p>
+        </div>
+
+        <a href="{% url 'lista_areas' %}" class="btn btn-sm btn-outline">&larr; Voltar</a>
+    </header>
+
+    <section class="card">
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-error" role="alert" style="margin-bottom: 1rem;">
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="{{ form.nome.id_for_label }}">{{ form.nome.label }} *</label>
+                {{ form.nome }}
+                {% if form.nome.errors %}
+                    <ul class="field-errors">
+                        {% for error in form.nome.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.descricao.id_for_label }}">{{ form.descricao.label }}</label>
+                {{ form.descricao }}
+                {% if form.descricao.errors %}
+                    <ul class="field-errors">
+                        {% for error in form.descricao.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.cor.id_for_label }}">{{ form.cor.label }}</label>
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    {{ form.cor }}
+                    <span class="text-muted" style="font-size: 0.85rem;">
+                        {% if modo_edicao %}
+                            Escolha a cor da etiqueta visual desta área.
+                        {% else %}
+                            Cor sugerida automaticamente ({% firstof cor_sugerida '#3B82F6' %}). Clique para alterar se desejar.
+                        {% endif %}
+                    </span>
+                </div>
+                {% if form.cor.errors %}
+                    <ul class="field-errors">
+                        {% for error in form.cor.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem;">
+                <button type="submit" class="btn btn-primary">
+                    {% if modo_edicao %}Salvar alterações{% else %}Criar área{% endif %}
+                </button>
+                <a href="{% url 'lista_areas' %}" class="btn btn-outline">Cancelar</a>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}
