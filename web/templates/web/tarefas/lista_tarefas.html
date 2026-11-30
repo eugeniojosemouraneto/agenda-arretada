@@ -104,115 +104,11 @@
     </form>
 </section>
 
-<!-- Listagem de Tarefas -->
+<!-- Listagem Padronizada de Tarefas (Status + Título/Área + Prioridade + Pop-up) -->
 {% if tarefas %}
-    <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+    <div class="painel-lista-stack">
         {% for tarefa in tarefas %}
-        <article
-            class="card"
-            style="margin-bottom: 0; border-left: 5px solid {% if tarefa.area %}{{ tarefa.area.cor }}{% else %}#94a3b8{% endif %}; {% if tarefa.status == 'CONCLUIDA' %}opacity: 0.74;{% endif %}"
-        >
-            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.85rem;">
-                <div style="flex: 1; min-width: 240px;">
-                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
-                        <h2 style="margin: 0; font-size: 1.08rem; {% if tarefa.status == 'CONCLUIDA' %}text-decoration: line-through;{% endif %}">
-                            {{ tarefa.nome }}
-                        </h2>
-
-                        {% if tarefa.area %}
-                            <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background-color: var(--bg-muted);">
-                                <span style="width: 8px; height: 8px; border-radius: 50%; background-color: {{ tarefa.area.cor }};"></span>
-                                {{ tarefa.area.nome }}
-                            </span>
-                        {% endif %}
-
-                        <span style="padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; {% if tarefa.prioridade == 'ALTA' %}background-color: #fee2e2; color: #991b1b;{% elif tarefa.prioridade == 'MEDIA' %}background-color: #fef3c7; color: #92400e;{% else %}background-color: var(--bg-muted); color: var(--text-secondary);{% endif %}">
-                            {{ tarefa.get_prioridade_display }}
-                        </span>
-
-                        <span style="padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; background-color: var(--bg-muted); color: var(--text-secondary);">
-                            {{ tarefa.get_status_display }}
-                        </span>
-                    </div>
-
-                    <div class="text-muted" style="font-size: 0.86rem; margin-top: 0.35rem;">
-                        {% if tarefa.data_encerramento %}
-                            Prazo:
-                            <strong {% if tarefa.data_encerramento < agora and tarefa.status != 'CONCLUIDA' and tarefa.status != 'NAO_CONCLUIDA' %}style="color: var(--danger);"{% endif %}>
-                                {{ tarefa.data_encerramento|date:"d/m/Y \à\s H:i" }}
-                            </strong>
-                            {% if tarefa.data_encerramento < agora and tarefa.status != 'CONCLUIDA' and tarefa.status != 'NAO_CONCLUIDA' %}
-                                <span style="margin-left: 0.3rem; padding: 0.08rem 0.45rem; border-radius: 4px; font-size: 0.72rem; font-weight: 700; background-color: #fee2e2; color: #991b1b;">
-                                    ATRASADA
-                                </span>
-                            {% endif %}
-                        {% else %}
-                            <span>Sem prazo definido</span>
-                        {% endif %}
-
-                        {% if tarefa.status == 'CONCLUIDA' and tarefa.data_conclusao %}
-                            &bull; Concluída em: <strong>{{ tarefa.data_conclusao|date:"d/m/Y \à\s H:i" }}</strong>
-                        {% endif %}
-                    </div>
-
-                    {% if tarefa.descricao %}
-                        <p class="text-muted" style="margin: 0.45rem 0 0; font-size: 0.88rem;">
-                            {{ tarefa.descricao }}
-                        </p>
-                    {% endif %}
-                </div>
-
-                <!-- Botões Rápidos de Status, Edição e Exclusão -->
-                <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;">
-                    {% if tarefa.status != 'CONCLUIDA' %}
-                        {% if tarefa.status != 'EM_ANDAMENTO' %}
-                        <form method="post" action="{% url 'alterar_status_tarefa' tarefa.pk %}" class="inline-form">
-                            {% csrf_token %}
-                            <input type="hidden" name="status" value="EM_ANDAMENTO">
-                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                            <button type="submit" class="btn btn-sm btn-outline">Em andamento</button>
-                        </form>
-                        {% endif %}
-
-                        <form method="post" action="{% url 'alterar_status_tarefa' tarefa.pk %}" class="inline-form">
-                            {% csrf_token %}
-                            <input type="hidden" name="status" value="CONCLUIDA">
-                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                            <button type="submit" class="btn btn-sm btn-primary">Concluir</button>
-                        </form>
-
-                        {% if tarefa.status != 'NAO_CONCLUIDA' %}
-                        <form method="post" action="{% url 'alterar_status_tarefa' tarefa.pk %}" class="inline-form">
-                            {% csrf_token %}
-                            <input type="hidden" name="status" value="NAO_CONCLUIDA">
-                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                            <button type="submit" class="btn btn-sm btn-ghost">Não concluída</button>
-                        </form>
-                        {% endif %}
-                    {% else %}
-                        <form method="post" action="{% url 'alterar_status_tarefa' tarefa.pk %}" class="inline-form">
-                            {% csrf_token %}
-                            <input type="hidden" name="status" value="PENDENTE">
-                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                            <button type="submit" class="btn btn-sm btn-outline">Reabrir</button>
-                        </form>
-                    {% endif %}
-
-                    <a href="{% url 'editar_tarefa' tarefa.pk %}" class="btn btn-sm btn-outline">Editar</a>
-
-                    <form
-                        method="post"
-                        action="{% url 'excluir_tarefa' tarefa.pk %}"
-                        class="inline-form"
-                        onsubmit="return confirm('Tem certeza que deseja excluir a tarefa &quot;{{ tarefa.nome|escapejs }}&quot;?');"
-                    >
-                        {% csrf_token %}
-                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                        <button type="submit" class="btn btn-sm btn-danger">Excluir</button>
-                    </form>
-                </div>
-            </div>
-        </article>
+            {% include 'web/partials/card_tarefa.html' with tarefa=tarefa exibir_prazo_tarefa=True %}
         {% endfor %}
     </div>
 {% else %}
