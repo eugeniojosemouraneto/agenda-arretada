@@ -120,12 +120,17 @@ a:hover {
     padding: 0 1rem;
 }
 
-/* Topbar e Navegação
+/* Topbar e Navegação (Glassmorfismo)
    -------------------------------------------------------------------------- */
 .topbar {
-    background-color: var(--bg-surface);
-    border-bottom: 1px solid var(--border-color);
-    box-shadow: var(--shadow-sm);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background-color: var(--glass-bg-strong);
+    -webkit-backdrop-filter: var(--glass-blur-strong);
+    backdrop-filter: var(--glass-blur-strong);
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow-sm);
 }
 
 .topbar-inner {
@@ -155,26 +160,35 @@ a:hover {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem;
+    padding: 0.2rem;
+    border-radius: var(--radius-md);
+    background-color: var(--glass-bg-subtle);
+    border: 1px solid var(--glass-border-subtle);
 }
 
 .nav-link {
-    padding: 0.4rem 0.7rem;
+    padding: 0.38rem 0.72rem;
     border-radius: var(--radius-sm);
+    border: 1px solid transparent;
     font-size: 0.92rem;
     font-weight: 500;
     color: var(--text-secondary);
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .nav-link:hover {
-    background-color: var(--bg-muted);
+    background-color: var(--glass-bg-hover);
+    border-color: var(--glass-border-subtle);
     color: var(--text-primary);
     text-decoration: none;
 }
 
 .nav-link.active {
-    background-color: #eff6ff;
+    background-color: rgba(255, 255, 255, 0.85);
+    border-color: rgba(37, 99, 235, 0.22);
     color: var(--primary);
     font-weight: 600;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
 }
 
 .topbar-actions {
@@ -188,8 +202,10 @@ a:hover {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding-left: 0.5rem;
-    border-left: 1px solid var(--border-color);
+    padding: 0.22rem 0.35rem 0.22rem 0.7rem;
+    border-radius: var(--radius-md);
+    background-color: var(--glass-bg-subtle);
+    border: 1px solid var(--glass-border-subtle);
 }
 
 .user-link {
@@ -198,12 +214,17 @@ a:hover {
     color: var(--text-primary);
 }
 
+.user-link:hover {
+    color: var(--primary);
+    text-decoration: none;
+}
+
 .inline-form {
     display: inline;
     margin: 0;
 }
 
-/* Conteúdo Principal e Rodapé
+/* Conteúdo Principal e Rodapé (Glassmorfismo)
    -------------------------------------------------------------------------- */
 .main-content {
     flex: 1;
@@ -212,10 +233,12 @@ a:hover {
 }
 
 .footer {
-    border-top: 1px solid var(--border-color);
-    background-color: var(--bg-surface);
+    border-top: 1px solid var(--glass-border);
+    background-color: var(--glass-bg);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
     padding: 1rem 0;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     text-align: center;
 }
 
@@ -425,7 +448,6 @@ a:hover {
     }
 
     .user-menu {
-        border-left: none;
-        padding-left: 0;
+        padding-left: 0.5rem;
     }
 }
