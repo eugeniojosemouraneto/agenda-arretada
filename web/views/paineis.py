@@ -1,15 +1,38 @@
 from datetime import date, timedelta
-from typing import Optional
+from typing import Optional, TypedDict
 
 from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
+from django.urls import reverse
+from django.utils import timezone
 
 from agenda.services import (
     ModoResumoSemanal,
+    obter_fuso_local,
     obter_resumo_do_dia,
     obter_resumo_semanal,
 )
+
+DIAS_SEMANA_CURTOS: tuple[str, ...] = (
+    'Seg',
+    'Ter',
+    'Qua',
+    'Qui',
+    'Sex',
+    'Sáb',
+    'Dom',
+)
+
+
+class ItemDiaSemana(TypedDict):
+    data: date
+    iso: str
+    dia_curto: str
+    numero_dia: int
+    ativo: bool
+    eh_hoje: bool
+    url: str
 
 
 def _interpretar_data_parametro(valor: Optional[str]) -> Optional[date]:
@@ -22,6 +45,32 @@ def _interpretar_data_parametro(valor: Optional[str]) -> Optional[date]:
     
     except ValueError:
         return None
+
+
+def _montar_faixa_semanal(data_selecionada: date, hoje_local: date) -> list[ItemDiaSemana]:
+    
+    segunda_feira: date = data_selecionada - timedelta(days=data_selecionada.weekday())
+    
+    url_base: str = reverse('painel_hoje')
+    
+    dias: list[ItemDiaSemana] = []
+
+    for offset in range(7):
+        dia_item: date = segunda_feira + timedelta(days=offset)
+        iso_item: str = dia_item.isoformat()
+        dias.append(
+            {
+                'data': dia_item,
+                'iso': iso_item,
+                'dia_curto': DIAS_SEMANA_CURTOS[offset],
+                'numero_dia': dia_item.day,
+                'ativo': dia_item == data_selecionada,
+                'eh_hoje': dia_item == hoje_local,
+                'url': f'{url_base}?data={iso_item}',
+            }
+        )
+
+    return dias
 
 
 @login_required
@@ -37,12 +86,16 @@ def painel_hoje(request: HttpRequest) -> HttpResponse:
     )
     
     data_atual: date = resumo['data_referencia']
+    
+    hoje_local: date = timezone.now().astimezone(obter_fuso_local()).date()
 
     return render(
         request,
         'web/painel_hoje.html',
         {
             'resumo': resumo,
+            'eh_hoje': data_atual == hoje_local,
+            'dias_semana': _montar_faixa_semanal(data_atual, hoje_local),
             'data_anterior': (data_atual - timedelta(days=1)).isoformat(),
             'data_seguinte': (data_atual + timedelta(days=1)).isoformat(),
         },
