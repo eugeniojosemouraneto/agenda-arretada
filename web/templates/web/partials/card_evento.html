@@ -1,0 +1,118 @@
+<article
+    class="evento-row {% if evento.status == 'CANCELADO' %}is-cancelado{% endif %}"
+    tabindex="0"
+    role="button"
+    aria-label="Ver detalhes do evento {{ evento.nome }}"
+    data-modal-card
+    data-modal-tipo="Evento"
+    data-modal-titulo="{{ evento.nome }}"
+    data-modal-descricao="{{ evento.descricao|default:'' }}"
+    data-modal-status="{{ evento.get_status_display }}"
+    data-modal-status-atual="{{ evento.status }}"
+    {% if evento.area %}
+        data-modal-area-nome="{{ evento.area.nome }}"
+        data-modal-area-cor="{{ evento.area.cor|default:'#2563eb' }}"
+    {% endif %}
+    {% if evento.dia_inteiro %}
+        data-modal-extra-badge="Dia inteiro"
+        data-modal-meta="Data: {{ evento.data_inicio|date:'d/m/Y' }}{% if evento.data_inicio|date:'Y-m-d' != evento.data_fim|date:'Y-m-d' %} até {{ evento.data_fim|date:'d/m/Y' }}{% endif %}"
+    {% else %}
+        {% if evento.data_inicio|date:'Y-m-d' != evento.data_fim|date:'Y-m-d' %}
+            data-modal-extra-badge="Multi-dias ({{ evento.data_inicio|date:'d/m' }} a {{ evento.data_fim|date:'d/m' }})"
+        {% endif %}
+        data-modal-meta="Início: {{ evento.data_inicio|date:'d/m/Y \à\s H:i' }} • Término: {{ evento.data_fim|date:'d/m/Y \à\s H:i' }}"
+    {% endif %}
+    data-modal-link="{{ evento.local_ou_link|default:'' }}"
+    data-modal-status-url="{% url 'alterar_status_evento' evento.pk %}"
+    data-modal-status-opcoes='[
+        {"valor": "PARTICIPEI", "rotulo": "Participei", "classe": "btn-primary"},
+        {"valor": "FALTEI", "rotulo": "Faltei", "classe": "btn-outline"},
+        {"valor": "CANCELADO", "rotulo": "Cancelar", "classe": "btn-ghost"},
+        {"valor": "NAO_OCORREU", "rotulo": "Não ocorreu", "classe": "btn-ghost"}
+    ]'
+    data-modal-editar-url="{% url 'editar_evento' evento.pk %}"
+    data-modal-excluir-url="{% url 'excluir_evento' evento.pk %}"
+    data-modal-confirm-excluir="Tem certeza que deseja excluir o evento &quot;{{ evento.nome }}&quot;?"
+    data-next-url="{{ request.get_full_path }}"
+>
+    <!-- Coluna esquerda: Horário de início -->
+    <div class="evento-hora-col">
+        {% if evento.dia_inteiro %}
+            <span class="evento-hora-principal">Dia todo</span>
+        {% else %}
+            <span class="evento-hora-principal">{{ evento.data_inicio|date:"H:i" }}</span>
+            {% if exibir_data_evento %}
+                <span class="evento-hora-sub">{{ evento.data_inicio|date:"d/m" }}</span>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <!-- Coluna direita: Mini card glassmorfismo -->
+    <div
+        class="evento-mini-card"
+        style="--evento-cor: {% if evento.area %}{{ evento.area.cor|default:'#2563eb' }}{% else %}var(--primary){% endif %};"
+    >
+        <div class="evento-mini-main">
+            <div class="evento-mini-topo">
+                <span class="evento-indicador-cor" aria-hidden="true"></span>
+                <strong class="evento-mini-titulo">{{ evento.nome }}</strong>
+
+                {% if evento.data_inicio|date:"Y-m-d" != evento.data_fim|date:"Y-m-d" %}
+                    <span class="evento-tag-multidia">
+                        {{ evento.data_inicio|date:"d/m" }}–{{ evento.data_fim|date:"d/m" }}
+                    </span>
+                {% endif %}
+            </div>
+
+            <div class="evento-mini-sub">
+                <span class="evento-mini-area">
+                    {% if evento.area %}{{ evento.area.nome }}{% else %}Sem área associada{% endif %}
+                </span>
+
+                <span class="evento-mini-sep" aria-hidden="true">&bull;</span>
+
+                <span class="evento-mini-periodo">
+                    {% if evento.dia_inteiro %}
+                        Dia inteiro
+                    {% else %}
+                        até {{ evento.data_fim|date:"H:i" }}
+                    {% endif %}
+                </span>
+
+                <span class="evento-mini-sep" aria-hidden="true">&bull;</span>
+
+                <span class="evento-mini-status">{{ evento.get_status_display }}</span>
+            </div>
+        </div>
+
+        <div class="evento-mini-aside">
+            {% if not compacto %}
+                <div class="evento-quick-actions" data-no-modal>
+                    {% if evento.status != 'PARTICIPEI' %}
+                        <form method="post" action="{% url 'alterar_status_evento' evento.pk %}" class="inline-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="PARTICIPEI">
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit" class="btn btn-xs btn-outline" title="Marcar como Participei">
+                                Participei
+                            </button>
+                        </form>
+                    {% endif %}
+
+                    {% if evento.status != 'FALTEI' %}
+                        <form method="post" action="{% url 'alterar_status_evento' evento.pk %}" class="inline-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="FALTEI">
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit" class="btn btn-xs btn-ghost" title="Marcar como Faltei">
+                                Faltei
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <span class="card-chevron" aria-hidden="true">&rsaquo;</span>
+        </div>
+    </div>
+</article>

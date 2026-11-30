@@ -833,3 +833,174 @@ body.modal-open {
         justify-content: flex-end;
     }
 }
+
+/* ==========================================================================
+   Componente Reutilizável: Card de Evento (Horário + Mini Card Glass)
+   ========================================================================== */
+.btn-xs {
+    padding: 0.22rem 0.5rem;
+    font-size: 0.76rem;
+    border-radius: 6px;
+}
+
+.evento-row {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    align-items: center;
+    gap: 0.85rem;
+    outline: none;
+}
+
+.evento-row.is-cancelado {
+    opacity: 0.68;
+}
+
+.evento-row.is-cancelado .evento-mini-titulo {
+    text-decoration: line-through;
+}
+
+.evento-hora-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    padding-right: 0.15rem;
+}
+
+.evento-hora-principal {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.evento-hora-sub {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+
+.evento-mini-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.82rem 1rem;
+    border-radius: var(--radius-md);
+    background-color: rgba(255, 255, 255, 0.66);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow-sm);
+    transition: background-color 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.evento-row:hover .evento-mini-card,
+.evento-row:focus-visible .evento-mini-card {
+    background-color: var(--glass-bg-hover);
+    border-color: rgba(37, 99, 235, 0.32);
+    box-shadow: var(--glass-shadow);
+    transform: translateY(-1px);
+}
+
+.evento-mini-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.evento-mini-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.evento-indicador-cor {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background-color: var(--evento-cor, var(--primary));
+    flex-shrink: 0;
+}
+
+.evento-mini-titulo {
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    word-break: break-word;
+}
+
+.evento-tag-multidia {
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background-color: rgba(254, 243, 199, 0.85);
+    color: #92400e;
+}
+
+.evento-mini-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.22rem;
+    padding-left: 0.85rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.evento-mini-area {
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.evento-mini-aside {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+.evento-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.card-chevron {
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--text-muted);
+    font-weight: 600;
+    padding-left: 0.15rem;
+}
+
+@supports not ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+    .evento-mini-card {
+        background-color: rgba(255, 255, 255, 0.95);
+    }
+}
+
+@media (max-width: 720px) {
+    .evento-row {
+        grid-template-columns: 58px minmax(0, 1fr);
+        gap: 0.55rem;
+    }
+
+    .evento-hora-principal {
+        font-size: 0.82rem;
+    }
+
+    .evento-mini-card {
+        padding: 0.7rem 0.8rem;
+        flex-wrap: wrap;
+    }
+
+    .evento-mini-aside {
+        width: 100%;
+        justify-content: space-between;
+        padding-left: 0.85rem;
+        margin-top: 0.2rem;
+    }
+}
