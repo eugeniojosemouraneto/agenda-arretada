@@ -1,12 +1,21 @@
 from datetime import date, datetime, time
+
 from typing import Optional
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import HttpRequest, HttpResponse
+
+from django.core.exceptions import PermissionDenied
+
+from django.http import Http404, HttpRequest, HttpResponse
+
 from django.shortcuts import redirect, render
+
+from django.urls import reverse
+
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+
 from django.views.decorators.http import require_POST
 
 from agenda.exceptions import (
@@ -23,6 +32,7 @@ from agenda.services import (
     excluir_evento,
     listar_areas,
     listar_eventos,
+    obter_evento,
     obter_fuso_local,
 )
 
@@ -47,6 +57,23 @@ def _obter_evento_usuario_ou_redirecionar(
         return None
 
     return evento
+
+
+def _obter_url_retorno_segura(
+    request: HttpRequest,
+    fallback: str = 'lista_eventos',
+) -> str:
+    
+    destino: str = (request.POST.get('next') or request.GET.get('next') or '').strip()
+    
+    if destino and url_has_allowed_host_and_scheme(
+        url=destino,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return destino
+    
+    return reverse(fallback)
 
 
 def _redirecionar_next_seguro(
@@ -141,6 +168,30 @@ def lista_eventos(request: HttpRequest) -> HttpResponse:
                 'status': status_valido or '',
                 'todos': mostrar_todos_periodos,
             },
+        },
+    )
+
+
+@login_required
+def detalhe_evento(request: HttpRequest, pk: int) -> HttpResponse:
+    try:
+        evento: Evento = obter_evento(usuario=request.user, evento_id=pk)
+    
+    except RecursoNaoEncontradoError as exc:
+        raise Http404(str(exc)) from exc
+    
+    except PermissaoNegadaError as exc:
+        raise PermissionDenied(str(exc)) from exc
+
+    url_voltar: str = _obter_url_retorno_segura(request, fallback='lista_eventos')
+
+    return render(
+        request,
+        'web/eventos/detalhe_evento.html',
+        {
+            'evento': evento,
+            'url_voltar': url_voltar,
+            'status_choices': Evento.Status.choices,
         },
     )
 

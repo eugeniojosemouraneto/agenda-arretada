@@ -7,8 +7,9 @@ from .areas import (
 )
 
 from .eventos import (
-    alterar_status_evento_view,
+alterar_status_evento_view,
     criar_evento_view,
+    detalhe_evento,
     editar_evento_view,
     excluir_evento_view,
     lista_eventos,
@@ -39,6 +40,7 @@ __all__ = [
     # Eventos
     'alterar_status_evento_view',
     'criar_evento_view',
+    'detalhe_evento',
     'editar_evento_view',
     'excluir_evento_view',
     'lista_eventos',

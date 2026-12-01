@@ -11,6 +11,7 @@ from web.views import (
     # Eventos
     alterar_status_evento_view,
     criar_evento_view,
+    detalhe_evento,
     editar_evento_view,
     excluir_evento_view,
     lista_eventos,
@@ -38,7 +39,8 @@ urlpatterns = [
 
     # Eventos
     path('eventos/', lista_eventos, name='lista_eventos'),
-    path('eventos/novo/', criar_evento_view, name='criar_evento'),
+    path('eventos/novo/', criar_evento_view, name='criar_evento'), 
+    path('eventos/<int:pk>/', detalhe_evento, name='detalhe_evento'),
     path('eventos/<int:evento_id>/editar/', editar_evento_view, name='editar_evento'),
     path('eventos/<int:evento_id>/status/', alterar_status_evento_view, name='alterar_status_evento'),
     path('eventos/<int:evento_id>/excluir/', excluir_evento_view, name='excluir_evento'),
