@@ -1,38 +1,10 @@
 <article
     class="tarefa-row {% if tarefa.status == 'CONCLUIDA' %}is-concluida{% elif tarefa.status == 'NAO_CONCLUIDA' %}is-nao-concluida{% endif %}"
-    tabindex="0"
-    role="button"
-    aria-label="Ver detalhes da tarefa {{ tarefa.nome }}"
-    data-modal-card
-    data-modal-tipo="Tarefa"
-    data-modal-titulo="{{ tarefa.nome }}"
-    data-modal-descricao="{{ tarefa.descricao|default:'' }}"
-    data-modal-status="{{ tarefa.get_status_display }}"
-    data-modal-status-atual="{{ tarefa.status }}"
-    {% if tarefa.area %}
-        data-modal-area-nome="{{ tarefa.area.nome }}"
-        data-modal-area-cor="{{ tarefa.area.cor|default:'#2563eb' }}"
-    {% endif %}
-    data-modal-extra-badge="Prioridade {{ tarefa.get_prioridade_display }}"
-    {% if tarefa.data_encerramento %}
-        data-modal-meta="Prazo: {{ tarefa.data_encerramento|date:'d/m/Y \à\s H:i' }}{% if tarefa.status == 'CONCLUIDA' and tarefa.data_conclusao %} • Concluída em: {{ tarefa.data_conclusao|date:'d/m/Y \à\s H:i' }}{% endif %}"
-    {% else %}
-        data-modal-meta="Sem prazo definido{% if tarefa.status == 'CONCLUIDA' and tarefa.data_conclusao %} • Concluída em: {{ tarefa.data_conclusao|date:'d/m/Y \à\s H:i' }}{% endif %}"
-    {% endif %}
-    data-modal-status-url="{% url 'alterar_status_tarefa' tarefa.pk %}"
-    data-modal-status-opcoes='[
-        {"valor": "CONCLUIDA", "rotulo": "Concluir", "classe": "btn-primary"},
-        {"valor": "EM_ANDAMENTO", "rotulo": "Em andamento", "classe": "btn-outline"},
-        {"valor": "PENDENTE", "rotulo": "Pendente", "classe": "btn-outline"},
-        {"valor": "NAO_CONCLUIDA", "rotulo": "Não concluída", "classe": "btn-ghost"}
-    ]'
-    data-modal-editar-url="{% url 'editar_tarefa' tarefa.pk %}"
-    data-modal-excluir-url="{% url 'excluir_tarefa' tarefa.pk %}"
-    data-modal-confirm-excluir="Tem certeza que deseja excluir a tarefa &quot;{{ tarefa.nome }}&quot;?"
-    data-next-url="{{ request.get_full_path }}"
+    style="--tarefa-cor: {% if tarefa.area %}{{ tarefa.area.cor|default:'#2563eb' }}{% else %}#94a3b8{% endif %};"
+    aria-label="Tarefa {{ tarefa.nome }}"
 >
-    <!-- Esquerda: Mini card colorido de status (interativo para alterar status) -->
-    <div class="tarefa-status-col" data-no-modal>
+    <!-- Esquerda: Mini card colorido de status (interativo para alterar status, isolado do link) -->
+    <div class="tarefa-status-col">
         <form method="post" action="{% url 'alterar_status_tarefa' tarefa.pk %}" class="inline-form">
             {% csrf_token %}
             {% if tarefa.status == 'CONCLUIDA' %}
@@ -53,25 +25,30 @@
         </form>
     </div>
 
-    <!-- Centro: Bloco de 2 linhas (Linha 1: Título; Linha 2: Área ou fallback em cinza claro) -->
-    <div class="tarefa-centro-col">
-        <div class="tarefa-titulo">{{ tarefa.nome }}</div>
-        <div class="tarefa-sub">
-            <span class="tarefa-area">
-                {% if tarefa.area %}{{ tarefa.area.nome }}{% else %}Sem area associada{% endif %}
-            </span>
-            {% if exibir_prazo_tarefa and tarefa.data_encerramento %}
-                <span class="tarefa-sep" aria-hidden="true">&bull;</span>
-                <span class="tarefa-prazo">{{ tarefa.data_encerramento|date:"d/m H:i" }}</span>
-            {% endif %}
+    <!-- Centro + Extrema direita: Link clicável para a página de detalhes -->
+    <a
+        href="{% url 'detalhe_tarefa' tarefa.pk %}?next={{ request.get_full_path|urlencode }}"
+        class="tarefa-card-link"
+        aria-label="Ver detalhes da tarefa {{ tarefa.nome }}"
+    >
+        <div class="tarefa-centro-col">
+            <div class="tarefa-titulo">{{ tarefa.nome }}</div>
+            <div class="tarefa-sub">
+                <span class="tarefa-area">
+                    {% if tarefa.area %}{{ tarefa.area.nome }}{% else %}Sem area associada{% endif %}
+                </span>
+                {% if exibir_prazo_tarefa and tarefa.data_encerramento %}
+                    <span class="tarefa-sep" aria-hidden="true">&bull;</span>
+                    <span class="tarefa-prazo">{{ tarefa.data_encerramento|date:"d/m H:i" }}</span>
+                {% endif %}
+            </div>
         </div>
-    </div>
 
-    <!-- Extrema direita: Prioridade discreta + indicador visual -->
-    <div class="tarefa-direita-col">
-        <span class="tarefa-prioridade prioridade-{{ tarefa.prioridade|lower }}">
-            {{ tarefa.get_prioridade_display }}
-        </span>
-        <span class="card-chevron" aria-hidden="true">&rsaquo;</span>
-    </div>
+        <div class="tarefa-direita-col">
+            <span class="tarefa-prioridade prioridade-{{ tarefa.prioridade|lower }}">
+                {{ tarefa.get_prioridade_display }}
+            </span>
+            <span class="card-chevron" aria-hidden="true">&rsaquo;</span>
+        </div>
+    </a>
 </article>

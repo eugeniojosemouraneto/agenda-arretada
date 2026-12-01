@@ -2106,3 +2106,68 @@ body.modal-open {
         margin-top: 0;
     }
 }
+
+/* Refinamento V1.2.2 — Card de Tarefa Clicável (Página de Detalhes + Glass)
+   -------------------------------------------------------------------------- */
+.tarefa-row {
+    padding: 0;
+    gap: 0.35rem;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.56));
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    border-left: 3.5px solid var(--tarefa-cor, #94a3b8);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+}
+
+.tarefa-row:hover,
+.tarefa-row:focus-within {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.74));
+    border-color: rgba(37, 99, 235, 0.32);
+    border-left-color: var(--tarefa-cor, #94a3b8);
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.1);
+    transform: translateY(-1px);
+}
+
+.tarefa-status-col {
+    padding-left: 0.95rem;
+}
+
+.tarefa-card-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.9rem;
+    flex: 1;
+    min-width: 0;
+    padding: 0.86rem 1.05rem 0.86rem 0.6rem;
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--radius-md);
+}
+
+.tarefa-card-link:hover,
+.tarefa-card-link:focus-visible {
+    text-decoration: none;
+    color: inherit;
+    outline: none;
+}
+
+.tarefa-centro-col {
+    gap: 0.24rem;
+}
+
+@supports not ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+    .tarefa-row {
+        background: rgba(255, 255, 255, 0.96);
+    }
+}
+
+@media (max-width: 720px) {
+    .tarefa-status-col {
+        padding-left: 0.75rem;
+    }
+
+    .tarefa-card-link {
+        padding: 0.76rem 0.85rem 0.76rem 0.45rem;
+        gap: 0.65rem;
+    }
+}
