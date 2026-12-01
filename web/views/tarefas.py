@@ -2,8 +2,10 @@ from typing import Optional
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import HttpRequest, HttpResponse
+from django.core.exceptions import PermissionDenied
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
@@ -22,6 +24,7 @@ from agenda.services import (
     listar_areas,
     listar_tarefas,
     obter_fuso_local,
+    obter_tarefa,
 )
 from web.forms import TarefaForm
 
@@ -42,18 +45,25 @@ def _obter_tarefa_usuario_ou_redirecionar(
     return tarefa
 
 
-def _redirecionar_next_seguro(
+def _obter_url_retorno_segura(
     request: HttpRequest,
     fallback: str = 'lista_tarefas',
-) -> HttpResponse:
+) -> str:
     destino: str = (request.POST.get('next') or request.GET.get('next') or '').strip()
     if destino and url_has_allowed_host_and_scheme(
         url=destino,
         allowed_hosts={request.get_host()},
         require_https=request.is_secure(),
     ):
-        return redirect(destino)
-    return redirect(fallback)
+        return destino
+    return reverse(fallback)
+
+
+def _redirecionar_next_seguro(
+    request: HttpRequest,
+    fallback: str = 'lista_tarefas',
+) -> HttpResponse:
+    return redirect(_obter_url_retorno_segura(request, fallback=fallback))
 
 
 @login_required
@@ -109,6 +119,29 @@ def lista_tarefas(request: HttpRequest) -> HttpResponse:
                 'atrasadas': apenas_atrasadas,
                 'sem_prazo': apenas_sem_prazo,
             },
+        },
+    )
+
+
+@login_required
+def detalhe_tarefa(request: HttpRequest, pk: int) -> HttpResponse:
+    try:
+        tarefa: Tarefa = obter_tarefa(usuario=request.user, tarefa_id=pk)
+    except RecursoNaoEncontradoError as exc:
+        raise Http404(str(exc)) from exc
+    except PermissaoNegadaError as exc:
+        raise PermissionDenied(str(exc)) from exc
+
+    url_voltar: str = _obter_url_retorno_segura(request, fallback='lista_tarefas')
+
+    return render(
+        request,
+        'web/tarefas/detalhe_tarefa.html',
+        {
+            'tarefa': tarefa,
+            'agora': timezone.now(),
+            'url_voltar': url_voltar,
+            'status_choices': Tarefa.Status.choices,
         },
     )
 
