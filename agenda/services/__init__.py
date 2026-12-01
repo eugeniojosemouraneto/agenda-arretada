@@ -15,6 +15,7 @@ from .evento import (
     editar_evento,
     alterar_status_evento, 
     excluir_evento, 
+    obter_evento,
 )
 
 from .paineis import (
@@ -47,6 +48,7 @@ __all__ = [
     'arquivar_area',
     'desarquivar_area',
     'excluir_area',
+    'obter_evento',
     
     # Evento
     'criar_evento',

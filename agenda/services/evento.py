@@ -51,6 +51,14 @@ def _obter_evento_do_usuario(
     return evento
 
 
+def obter_evento(
+    usuario: Usuario, 
+    evento_id: int
+) -> Evento:
+
+    return _obter_evento_do_usuario(usuario=usuario, evento_id=evento_id)
+
+
 def criar_evento(
     usuario: Usuario,
     nome: str,
