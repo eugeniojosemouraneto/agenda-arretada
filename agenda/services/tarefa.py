@@ -56,6 +56,14 @@ def _obter_tarefa_do_usuario(
     return tarefa
 
 
+def obter_tarefa(
+    usuario: Usuario, 
+    tarefa_id: int
+) -> Tarefa:
+
+    return _obter_tarefa_do_usuario(usuario=usuario, tarefa_id=tarefa_id)
+
+
 def criar_tarefa(
     usuario: Usuario,
     nome: str,
