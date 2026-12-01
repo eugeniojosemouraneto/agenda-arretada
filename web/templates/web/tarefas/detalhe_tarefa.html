@@ -1,0 +1,143 @@
+{% extends 'global/base.html' %}
+
+{% block title %}{{ tarefa.nome }} — Tarefas — Agenda Arretada{% endblock %}
+
+{% block content %}
+<div class="detalhe-page-container">
+    <!-- Barra superior de navegação e ações CRUD -->
+    <div class="detalhe-page-topbar">
+        <a href="{{ url_voltar }}" class="btn btn-sm btn-outline">&larr; Voltar</a>
+
+        <div class="detalhe-page-crud-actions">
+            <a
+                href="{% url 'editar_tarefa' tarefa.pk %}?next={{ request.get_full_path|urlencode }}"
+                class="btn btn-sm btn-outline"
+            >
+                Editar tarefa
+            </a>
+
+            <form
+                method="post"
+                action="{% url 'excluir_tarefa' tarefa.pk %}"
+                class="inline-form"
+                onsubmit="return confirm('Tem certeza que deseja excluir a tarefa &quot;{{ tarefa.nome|escapejs }}&quot;?');"
+            >
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ url_voltar }}">
+                <button type="submit" class="btn btn-sm btn-danger">Excluir</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Card Principal Glassmorfismo -->
+    <article
+        class="detalhe-page-card {% if tarefa.status == 'CONCLUIDA' %}is-concluida{% elif tarefa.status == 'NAO_CONCLUIDA' %}is-nao-concluida{% endif %}"
+        style="--detalhe-accent: {% if tarefa.area %}{{ tarefa.area.cor|default:'#2563eb' }}{% else %}#94a3b8{% endif %};"
+    >
+        <!-- Cabeçalho: Badges + Título -->
+        <header class="detalhe-page-header">
+            <div class="detalhe-page-badges">
+                <span class="detalhe-badge-tipo">Tarefa</span>
+
+                {% if tarefa.area %}
+                    <a
+                        href="/areas/{{ tarefa.area.pk }}/"
+                        class="detalhe-badge-area"
+                        title="Ver detalhes da área {{ tarefa.area.nome }}"
+                    >
+                        <span
+                            class="detalhe-area-dot"
+                            style="background-color: {{ tarefa.area.cor|default:'#2563eb' }};"
+                            aria-hidden="true"
+                        ></span>
+                        {{ tarefa.area.nome }}
+                    </a>
+                {% else %}
+                    <span class="detalhe-badge-neutro">Sem área associada</span>
+                {% endif %}
+
+                <span class="detalhe-badge-status status-{{ tarefa.status|lower }}">
+                    {{ tarefa.get_status_display }}
+                </span>
+
+                <span class="detalhe-badge-prioridade prioridade-{{ tarefa.prioridade|lower }}">
+                    Prioridade {{ tarefa.get_prioridade_display }}
+                </span>
+
+                {% if tarefa.data_encerramento and tarefa.data_encerramento < agora and tarefa.status != 'CONCLUIDA' and tarefa.status != 'NAO_CONCLUIDA' %}
+                    <span class="detalhe-badge-atrasada">Atrasada</span>
+                {% endif %}
+            </div>
+
+            <h1 class="detalhe-page-title">{{ tarefa.nome }}</h1>
+        </header>
+
+        <!-- Grade de Metadados (Prazo, Conclusão, Prioridade) -->
+        <section class="detalhe-page-grid" aria-label="Informações da tarefa">
+            <div class="detalhe-info-box">
+                <span class="detalhe-info-label">Prazo de encerramento</span>
+                {% if tarefa.data_encerramento %}
+                    <strong
+                        class="detalhe-info-valor {% if tarefa.data_encerramento < agora and tarefa.status != 'CONCLUIDA' and tarefa.status != 'NAO_CONCLUIDA' %}is-atrasado{% endif %}"
+                    >
+                        {{ tarefa.data_encerramento|date:"d/m/Y" }} às {{ tarefa.data_encerramento|date:"H:i" }}
+                    </strong>
+                    {% if tarefa.data_encerramento < agora and tarefa.status != 'CONCLUIDA' and tarefa.status != 'NAO_CONCLUIDA' %}
+                        <span class="detalhe-info-sub is-atrasado">Prazo vencido</span>
+                    {% endif %}
+                {% else %}
+                    <span class="detalhe-info-vazio">Sem prazo definido (backlog)</span>
+                {% endif %}
+            </div>
+
+            <div class="detalhe-info-box">
+                <span class="detalhe-info-label">Conclusão</span>
+                {% if tarefa.status == 'CONCLUIDA' and tarefa.data_conclusao %}
+                    <strong class="detalhe-info-valor">
+                        {{ tarefa.data_conclusao|date:"d/m/Y" }} às {{ tarefa.data_conclusao|date:"H:i" }}
+                    </strong>
+                {% elif tarefa.status == 'CONCLUIDA' %}
+                    <strong class="detalhe-info-valor">Concluída</strong>
+                {% else %}
+                    <span class="detalhe-info-vazio">Ainda não concluída</span>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Descrição Completa -->
+        <section class="detalhe-page-section" aria-labelledby="titulo-descricao-tarefa">
+            <h2 id="titulo-descricao-tarefa" class="detalhe-section-title">Descrição</h2>
+            {% if tarefa.descricao %}
+                <div class="detalhe-descricao-box">{{ tarefa.descricao|linebreaksbr }}</div>
+            {% else %}
+                <div class="detalhe-descricao-box is-vazia">Nenhuma descrição cadastrada para esta tarefa.</div>
+            {% endif %}
+        </section>
+
+        <!-- Espaço reservado para a árvore de subtarefas (será populado na V7.2.1) -->
+        {% block tarefa_subtarefas_section %}{% endblock %}
+
+        <!-- Rodapé de Mudança Rápida de Status -->
+        <footer class="detalhe-page-footer">
+            <span class="detalhe-footer-label">Atualizar status:</span>
+            <div class="detalhe-status-actions">
+                {% for valor, rotulo in status_choices %}
+                    {% if tarefa.status != valor %}
+                        <form method="post" action="{% url 'alterar_status_tarefa' tarefa.pk %}" class="inline-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="{{ valor }}">
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button
+                                type="submit"
+                                class="btn btn-sm {% if valor == 'CONCLUIDA' %}btn-primary{% elif valor == 'NAO_CONCLUIDA' %}btn-ghost{% else %}btn-outline{% endif %}"
+                            >
+                                {{ rotulo }}
+                            </button>
+                        </form>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </footer>
+    </article>
+</div>
+{% endblock %}

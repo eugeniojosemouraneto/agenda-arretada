@@ -1953,3 +1953,62 @@ body.modal-open {
         align-items: stretch;
     }
 }
+
+/* Complementos da Página de Detalhes de Tarefa
+   -------------------------------------------------------------------------- */
+.detalhe-page-card.is-concluida {
+    opacity: 0.86;
+}
+
+.detalhe-page-card.is-concluida .detalhe-page-title {
+    text-decoration: line-through;
+    color: var(--text-secondary);
+}
+
+.detalhe-page-card.is-nao-concluida {
+    opacity: 0.88;
+}
+
+.detalhe-badge-prioridade,
+.detalhe-badge-atrasada {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.24rem 0.72rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.detalhe-badge-prioridade {
+    background-color: rgba(148, 163, 184, 0.16);
+    color: var(--text-secondary);
+}
+
+.detalhe-badge-prioridade.prioridade-alta {
+    background-color: rgba(254, 226, 226, 0.88);
+    color: #991b1b;
+}
+
+.detalhe-badge-prioridade.prioridade-media {
+    background-color: rgba(254, 243, 199, 0.88);
+    color: #92400e;
+}
+
+.detalhe-badge-prioridade.prioridade-baixa {
+    background-color: rgba(226, 232, 240, 0.82);
+    color: #334155;
+}
+
+.detalhe-badge-atrasada {
+    background-color: rgba(220, 38, 38, 0.16);
+    color: #991b1b;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.detalhe-info-valor.is-atrasado,
+.detalhe-info-sub.is-atrasado {
+    color: var(--danger);
+}
