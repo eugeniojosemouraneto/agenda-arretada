@@ -1660,3 +1660,296 @@ body.modal-open {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   Páginas Dedicadas de Detalhes (Evento, Tarefa e Área — Glassmorfismo)
+   ========================================================================== */
+.detalhe-page-container {
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+}
+
+.detalhe-page-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.detalhe-page-crud-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.detalhe-page-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 1.85rem 2rem;
+    border-radius: var(--radius-lg);
+    background-color: rgba(255, 255, 255, 0.68);
+    -webkit-backdrop-filter: var(--glass-blur-strong);
+    backdrop-filter: var(--glass-blur-strong);
+    border: 1px solid var(--glass-border);
+    border-top: 4px solid var(--detalhe-accent, var(--primary));
+    box-shadow: var(--glass-shadow);
+}
+
+.detalhe-page-card.is-cancelado {
+    opacity: 0.85;
+}
+
+.detalhe-page-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.28);
+}
+
+.detalhe-page-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.detalhe-badge-tipo,
+.detalhe-badge-area,
+.detalhe-badge-neutro,
+.detalhe-badge-status,
+.detalhe-badge-extra {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.24rem 0.72rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.detalhe-badge-tipo {
+    background-color: rgba(37, 99, 235, 0.14);
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.detalhe-badge-area {
+    background-color: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: var(--text-primary);
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.detalhe-badge-area:hover {
+    background-color: #ffffff;
+    border-color: var(--primary);
+    text-decoration: none;
+}
+
+.detalhe-area-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.detalhe-badge-neutro {
+    background-color: rgba(148, 163, 184, 0.16);
+    color: var(--text-muted);
+}
+
+.detalhe-badge-status {
+    background-color: rgba(15, 23, 42, 0.08);
+    color: var(--text-secondary);
+}
+
+.detalhe-badge-status.status-participei,
+.detalhe-badge-status.status-concluida {
+    background-color: rgba(220, 252, 231, 0.9);
+    color: #166534;
+}
+
+.detalhe-badge-status.status-em_andamento {
+    background-color: rgba(219, 234, 254, 0.9);
+    color: #1e40af;
+}
+
+.detalhe-badge-status.status-pendente {
+    background-color: rgba(254, 243, 199, 0.9);
+    color: #92400e;
+}
+
+.detalhe-badge-status.status-faltei,
+.detalhe-badge-status.status-nao_concluida,
+.detalhe-badge-status.status-cancelado {
+    background-color: rgba(254, 226, 226, 0.88);
+    color: #991b1b;
+}
+
+.detalhe-badge-extra {
+    background-color: rgba(245, 158, 11, 0.16);
+    color: #92400e;
+}
+
+.detalhe-page-title {
+    margin: 0;
+    font-size: 1.65rem;
+    font-weight: 800;
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    word-break: break-word;
+}
+
+.detalhe-page-card.is-cancelado .detalhe-page-title {
+    text-decoration: line-through;
+    color: var(--text-secondary);
+}
+
+.detalhe-page-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.detalhe-info-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.95rem 1.1rem;
+    border-radius: var(--radius-md);
+    background-color: rgba(255, 255, 255, 0.56);
+    border: 1px solid var(--glass-border-subtle);
+    box-shadow: var(--glass-shadow-sm);
+}
+
+.detalhe-info-box-full {
+    grid-column: 1 / -1;
+}
+
+.detalhe-info-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.detalhe-info-valor {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    word-break: break-word;
+}
+
+.detalhe-info-sub {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.detalhe-info-vazio {
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+.detalhe-link-externo {
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--primary);
+    word-break: break-all;
+}
+
+.detalhe-page-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.detalhe-section-title {
+    margin: 0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.detalhe-descricao-box {
+    padding: 1.1rem 1.25rem;
+    border-radius: var(--radius-md);
+    background-color: rgba(255, 255, 255, 0.62);
+    border: 1px solid var(--glass-border-subtle);
+    font-size: 0.98rem;
+    line-height: 1.65;
+    color: var(--text-primary);
+    word-break: break-word;
+}
+
+.detalhe-descricao-box.is-vazia {
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+.detalhe-page-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.28);
+}
+
+.detalhe-footer-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.detalhe-status-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+@supports not ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+    .detalhe-page-card {
+        background-color: rgba(255, 255, 255, 0.96);
+    }
+
+    .detalhe-info-box,
+    .detalhe-descricao-box {
+        background-color: #f8fafc;
+    }
+}
+
+@media (max-width: 720px) {
+    .detalhe-page-card {
+        padding: 1.25rem 1.15rem;
+        gap: 1.2rem;
+        border-radius: var(--radius-md);
+    }
+
+    .detalhe-page-title {
+        font-size: 1.32rem;
+    }
+
+    .detalhe-page-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .detalhe-page-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

@@ -1,0 +1,158 @@
+{% extends 'global/base.html' %}
+
+{% block title %}{{ evento.nome }} — Eventos — Agenda Arretada{% endblock %}
+
+{% block content %}
+<div class="detalhe-page-container">
+    <!-- Barra superior de navegação e ações CRUD -->
+    <div class="detalhe-page-topbar">
+        <a href="{{ url_voltar }}" class="btn btn-sm btn-outline">&larr; Voltar</a>
+
+        <div class="detalhe-page-crud-actions">
+            <a
+                href="{% url 'editar_evento' evento.pk %}?next={{ request.get_full_path|urlencode }}"
+                class="btn btn-sm btn-outline"
+            >
+                Editar evento
+            </a>
+
+            <form
+                method="post"
+                action="{% url 'excluir_evento' evento.pk %}"
+                class="inline-form"
+                onsubmit="return confirm('Tem certeza que deseja excluir o evento &quot;{{ evento.nome|escapejs }}&quot;?');"
+            >
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ url_voltar }}">
+                <button type="submit" class="btn btn-sm btn-danger">Excluir</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Card Principal Glassmorfismo -->
+    <article
+        class="detalhe-page-card {% if evento.status == 'CANCELADO' %}is-cancelado{% endif %}"
+        style="--detalhe-accent: {% if evento.area %}{{ evento.area.cor|default:'#2563eb' }}{% else %}var(--primary){% endif %};"
+    >
+        <!-- Cabeçalho: Badges + Título -->
+        <header class="detalhe-page-header">
+            <div class="detalhe-page-badges">
+                <span class="detalhe-badge-tipo">Evento</span>
+
+                {% if evento.area %}
+                    <a
+                        href="/areas/{{ evento.area.pk }}/"
+                        class="detalhe-badge-area"
+                        title="Ver detalhes da área {{ evento.area.nome }}"
+                    >
+                        <span
+                            class="detalhe-area-dot"
+                            style="background-color: {{ evento.area.cor|default:'#2563eb' }};"
+                            aria-hidden="true"
+                        ></span>
+                        {{ evento.area.nome }}
+                    </a>
+                {% else %}
+                    <span class="detalhe-badge-neutro">Sem área associada</span>
+                {% endif %}
+
+                <span class="detalhe-badge-status status-{{ evento.status|lower }}">
+                    {{ evento.get_status_display }}
+                </span>
+
+                {% if evento.dia_inteiro %}
+                    <span class="detalhe-badge-extra">Dia inteiro</span>
+                {% elif evento.data_inicio|date:'Y-m-d' != evento.data_fim|date:'Y-m-d' %}
+                    <span class="detalhe-badge-extra">
+                        Multi-dias ({{ evento.data_inicio|date:'d/m' }} a {{ evento.data_fim|date:'d/m' }})
+                    </span>
+                {% endif %}
+            </div>
+
+            <h1 class="detalhe-page-title">{{ evento.nome }}</h1>
+        </header>
+
+        <!-- Grade de Metadados (Datas, Horários, Local/Link) -->
+        <section class="detalhe-page-grid" aria-label="Informações do evento">
+            {% if evento.dia_inteiro %}
+                <div class="detalhe-info-box">
+                    <span class="detalhe-info-label">Data</span>
+                    <strong class="detalhe-info-valor">
+                        {{ evento.data_inicio|date:"d/m/Y" }}
+                        {% if evento.data_inicio|date:"Y-m-d" != evento.data_fim|date:"Y-m-d" %}
+                            até {{ evento.data_fim|date:"d/m/Y" }}
+                        {% endif %}
+                    </strong>
+                    <span class="detalhe-info-sub">Compromisso de dia inteiro</span>
+                </div>
+            {% else %}
+                <div class="detalhe-info-box">
+                    <span class="detalhe-info-label">Início</span>
+                    <strong class="detalhe-info-valor">
+                        {{ evento.data_inicio|date:"d/m/Y" }} às {{ evento.data_inicio|date:"H:i" }}
+                    </strong>
+                </div>
+
+                <div class="detalhe-info-box">
+                    <span class="detalhe-info-label">Término</span>
+                    <strong class="detalhe-info-valor">
+                        {{ evento.data_fim|date:"d/m/Y" }} às {{ evento.data_fim|date:"H:i" }}
+                    </strong>
+                </div>
+            {% endif %}
+
+            <div class="detalhe-info-box detalhe-info-box-full">
+                <span class="detalhe-info-label">Local ou link</span>
+                {% if evento.local_ou_link %}
+                    {% if evento.local_ou_link|slice:":7" == "http://" or evento.local_ou_link|slice:":8" == "https://" %}
+                        <a
+                            href="{{ evento.local_ou_link }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="detalhe-link-externo"
+                        >
+                            {{ evento.local_ou_link }} &#8599;
+                        </a>
+                    {% else %}
+                        <strong class="detalhe-info-valor">{{ evento.local_ou_link }}</strong>
+                    {% endif %}
+                {% else %}
+                    <span class="detalhe-info-vazio">Nenhum local ou link informado.</span>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Descrição Completa -->
+        <section class="detalhe-page-section" aria-labelledby="titulo-descricao-evento">
+            <h2 id="titulo-descricao-evento" class="detalhe-section-title">Descrição</h2>
+            {% if evento.descricao %}
+                <div class="detalhe-descricao-box">{{ evento.descricao|linebreaksbr }}</div>
+            {% else %}
+                <div class="detalhe-descricao-box is-vazia">Nenhuma descrição cadastrada para este evento.</div>
+            {% endif %}
+        </section>
+
+        <!-- Rodapé de Mudança Rápida de Status -->
+        <footer class="detalhe-page-footer">
+            <span class="detalhe-footer-label">Atualizar status:</span>
+            <div class="detalhe-status-actions">
+                {% for valor, rotulo in status_choices %}
+                    {% if evento.status != valor %}
+                        <form method="post" action="{% url 'alterar_status_evento' evento.pk %}" class="inline-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="{{ valor }}">
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button
+                                type="submit"
+                                class="btn btn-sm {% if valor == 'PARTICIPEI' %}btn-primary{% elif valor == 'FALTEI' %}btn-outline{% else %}btn-ghost{% endif %}"
+                            >
+                                {{ rotulo }}
+                            </button>
+                        </form>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </footer>
+    </article>
+</div>
+{% endblock %}
