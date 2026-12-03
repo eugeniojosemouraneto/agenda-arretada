@@ -1,3 +1,4 @@
+from datetime import date, datetime, time
 from typing import Optional
 
 from django.contrib import messages
@@ -5,9 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
-from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from agenda.exceptions import (
@@ -27,6 +26,7 @@ from agenda.services import (
     obter_tarefa,
 )
 from web.forms import TarefaForm
+from web.views.utils import obter_url_retorno_segura
 
 
 def _obter_tarefa_usuario_ou_redirecionar(
@@ -45,25 +45,20 @@ def _obter_tarefa_usuario_ou_redirecionar(
     return tarefa
 
 
-def _obter_url_retorno_segura(
-    request: HttpRequest,
-    fallback: str = 'lista_tarefas',
-) -> str:
-    destino: str = (request.POST.get('next') or request.GET.get('next') or '').strip()
-    if destino and url_has_allowed_host_and_scheme(
-        url=destino,
-        allowed_hosts={request.get_host()},
-        require_https=request.is_secure(),
-    ):
-        return destino
-    return reverse(fallback)
-
-
 def _redirecionar_next_seguro(
     request: HttpRequest,
     fallback: str = 'lista_tarefas',
 ) -> HttpResponse:
-    return redirect(_obter_url_retorno_segura(request, fallback=fallback))
+    return redirect(obter_url_retorno_segura(request, fallback=fallback))
+
+
+def _interpretar_data_param(valor: Optional[str]) -> Optional[date]:
+    if not valor:
+        return None
+    try:
+        return date.fromisoformat(valor.strip())
+    except ValueError:
+        return None
 
 
 @login_required
@@ -132,7 +127,7 @@ def detalhe_tarefa(request: HttpRequest, pk: int) -> HttpResponse:
     except PermissaoNegadaError as exc:
         raise PermissionDenied(str(exc)) from exc
 
-    url_voltar: str = _obter_url_retorno_segura(request, fallback='lista_tarefas')
+    url_voltar: str = obter_url_retorno_segura(request, fallback='lista_tarefas')
 
     return render(
         request,
@@ -148,6 +143,8 @@ def detalhe_tarefa(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 def criar_tarefa_view(request: HttpRequest) -> HttpResponse:
+    url_voltar: str = obter_url_retorno_segura(request, fallback='lista_tarefas')
+
     if request.method == 'POST':
         form = TarefaForm(request.POST, usuario=request.user)
         if form.is_valid():
@@ -167,11 +164,21 @@ def criar_tarefa_view(request: HttpRequest) -> HttpResponse:
                 messages.error(request, 'Não foi possível criar a tarefa.')
             else:
                 messages.success(request, 'Tarefa criada com sucesso!')
-                return redirect('lista_tarefas')
+                return redirect(url_voltar)
         else:
             messages.error(request, 'Por favor, corrija os erros destacados no formulário.')
     else:
-        form = TarefaForm(usuario=request.user)
+        initial: dict = {}
+        data_param: Optional[date] = _interpretar_data_param(request.GET.get('data'))
+        if data_param is not None:
+            fuso_local = obter_fuso_local()
+            initial['data_encerramento'] = datetime.combine(
+                data_param,
+                time(hour=23, minute=59),
+                tzinfo=fuso_local,
+            )
+
+        form = TarefaForm(usuario=request.user, initial=initial)
 
     return render(
         request,
@@ -179,15 +186,17 @@ def criar_tarefa_view(request: HttpRequest) -> HttpResponse:
         {
             'form': form,
             'modo_edicao': False,
+            'url_voltar': url_voltar,
         },
     )
 
 
 @login_required
 def editar_tarefa_view(request: HttpRequest, tarefa_id: int) -> HttpResponse:
+    url_voltar: str = obter_url_retorno_segura(request, fallback='lista_tarefas')
     tarefa: Optional[Tarefa] = _obter_tarefa_usuario_ou_redirecionar(request, tarefa_id)
     if tarefa is None:
-        return redirect('lista_tarefas')
+        return redirect(url_voltar)
 
     if request.method == 'POST':
         form = TarefaForm(
@@ -219,10 +228,10 @@ def editar_tarefa_view(request: HttpRequest, tarefa_id: int) -> HttpResponse:
                 messages.error(request, 'Não foi possível atualizar a tarefa.')
             except (PermissaoNegadaError, RecursoNaoEncontradoError) as exc:
                 messages.error(request, str(exc))
-                return redirect('lista_tarefas')
+                return redirect(url_voltar)
             else:
                 messages.success(request, 'Tarefa atualizada com sucesso!')
-                return redirect('lista_tarefas')
+                return redirect(url_voltar)
         else:
             messages.error(request, 'Por favor, corrija os erros destacados no formulário.')
     else:
@@ -252,6 +261,7 @@ def editar_tarefa_view(request: HttpRequest, tarefa_id: int) -> HttpResponse:
             'form': form,
             'modo_edicao': True,
             'tarefa': tarefa,
+            'url_voltar': url_voltar,
         },
     )
 
@@ -282,7 +292,7 @@ def alterar_status_tarefa_view(request: HttpRequest, tarefa_id: int) -> HttpResp
 def excluir_tarefa_view(request: HttpRequest, tarefa_id: int) -> HttpResponse:
     tarefa: Optional[Tarefa] = _obter_tarefa_usuario_ou_redirecionar(request, tarefa_id)
     if tarefa is None:
-        return redirect('lista_tarefas')
+        return _redirecionar_next_seguro(request, fallback='lista_tarefas')
 
     nome_tarefa: str = tarefa.nome
     try:
