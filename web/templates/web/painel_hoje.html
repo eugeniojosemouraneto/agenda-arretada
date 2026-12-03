@@ -9,19 +9,22 @@
 {% endblock %}
 
 {% block content %}
-<header class="page-header painel-hoje-header">
-    <!-- Elemento 1: Título dinâmico à extrema esquerda + "Ir para:" com ícone de calendário -->
-    <div class="painel-hoje-top-row">
-        <div class="painel-hoje-titulo-wrap">
-            <h1 class="page-title painel-hoje-title">
-                {% if eh_hoje %}
-                    Painel Hoje
-                {% else %}
-                    Painel de {{ resumo.data_referencia|date:"j \d\e F \d\e Y" }}
-                {% endif %}
-            </h1>
-        </div>
+<!-- Aba trapezoidal invertida conectada ao header global -->
+<div class="painel-hoje-tab-wrap">
+    <div class="painel-hoje-trapezio">
+        <h1 class="painel-hoje-title">
+            {% if eh_hoje %}
+                Painel Hoje
+            {% else %}
+                Painel de {{ resumo.data_referencia|date:"j \d\e F \d\e Y" }}
+            {% endif %}
+        </h1>
+    </div>
+</div>
 
+<header class="page-header painel-hoje-header">
+    <!-- Elemento 1: Controles de data à direita -->
+    <div class="painel-hoje-top-row">
         <div class="painel-hoje-controles">
             {% if not eh_hoje %}
                 <a href="{% url 'painel_hoje' %}" class="btn btn-sm btn-ghost" title="Voltar para hoje">
