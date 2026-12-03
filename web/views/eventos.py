@@ -1,21 +1,12 @@
 from datetime import date, datetime, time
-
 from typing import Optional
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-
 from django.core.exceptions import PermissionDenied
-
 from django.http import Http404, HttpRequest, HttpResponse
-
 from django.shortcuts import redirect, render
-
-from django.urls import reverse
-
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
-
 from django.views.decorators.http import require_POST
 
 from agenda.exceptions import (
@@ -35,90 +26,51 @@ from agenda.services import (
     obter_evento,
     obter_fuso_local,
 )
-
 from web.forms import EventoForm
+from web.views.utils import obter_url_retorno_segura
 
 
 def _obter_evento_usuario_ou_redirecionar(
     request: HttpRequest,
     evento_id: int,
 ) -> Optional[Evento]:
-
     evento: Optional[Evento] = (
         Evento.objects.select_related('area').filter(pk=evento_id).first()
     )
-
     if evento is None:
         messages.error(request, 'Evento não encontrado.')
         return None
-
     if evento.usuario_id != request.user.pk:
         messages.error(request, 'Você não tem permissão para acessar este evento.')
         return None
-
     return evento
-
-
-def _obter_url_retorno_segura(
-    request: HttpRequest,
-    fallback: str = 'lista_eventos',
-) -> str:
-    
-    destino: str = (request.POST.get('next') or request.GET.get('next') or '').strip()
-    
-    if destino and url_has_allowed_host_and_scheme(
-        url=destino,
-        allowed_hosts={request.get_host()},
-        require_https=request.is_secure(),
-    ):
-        return destino
-    
-    return reverse(fallback)
 
 
 def _redirecionar_next_seguro(
     request: HttpRequest,
     fallback: str = 'lista_eventos',
 ) -> HttpResponse:
-
-    destino: str = (request.POST.get('next') or request.GET.get('next') or '').strip()
-
-    if destino and url_has_allowed_host_and_scheme(
-        url=destino,
-        allowed_hosts={request.get_host()},
-        require_https=request.is_secure(),
-    ):
-        return redirect(destino)
-
-    return redirect(fallback)
+    return redirect(obter_url_retorno_segura(request, fallback=fallback))
 
 
 def _interpretar_data_filtro(valor: Optional[str]) -> Optional[date]:
-
     if not valor:
         return None
-
     try:
         return date.fromisoformat(valor.strip())
-
     except ValueError:
         return None
 
 
 @login_required
 def lista_eventos(request: HttpRequest) -> HttpResponse:
-
     fuso_local = obter_fuso_local()
-
     hoje_local: date = timezone.localdate(timezone=fuso_local)
 
     mostrar_todos_periodos: bool = request.GET.get('todos') == '1'
-
     data_inicial_str: str = (request.GET.get('data_inicial') or '').strip()
     data_final_str: str = (request.GET.get('data_final') or '').strip()
-
     area_id_str: str = (request.GET.get('area') or '').strip()
-
     status_filtro: str = (request.GET.get('status') or '').strip().upper()
 
     data_inicial: Optional[date] = _interpretar_data_filtro(data_inicial_str)
@@ -133,7 +85,6 @@ def lista_eventos(request: HttpRequest) -> HttpResponse:
         if data_inicial is not None
         else None
     )
-
     fim_utc: Optional[datetime] = (
         datetime.combine(data_final, time.max, tzinfo=fuso_local)
         if data_final is not None
@@ -176,14 +127,12 @@ def lista_eventos(request: HttpRequest) -> HttpResponse:
 def detalhe_evento(request: HttpRequest, pk: int) -> HttpResponse:
     try:
         evento: Evento = obter_evento(usuario=request.user, evento_id=pk)
-    
     except RecursoNaoEncontradoError as exc:
         raise Http404(str(exc)) from exc
-    
     except PermissaoNegadaError as exc:
         raise PermissionDenied(str(exc)) from exc
 
-    url_voltar: str = _obter_url_retorno_segura(request, fallback='lista_eventos')
+    url_voltar: str = obter_url_retorno_segura(request, fallback='lista_eventos')
 
     return render(
         request,
@@ -198,14 +147,13 @@ def detalhe_evento(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 def criar_evento_view(request: HttpRequest) -> HttpResponse:
+    url_voltar: str = obter_url_retorno_segura(request, fallback='lista_eventos')
 
     if request.method == 'POST':
         form = EventoForm(request.POST, usuario=request.user)
-
         if form.is_valid():
             dados = form.cleaned_data
             area_selecionada: Optional[Area] = dados.get('area')
-
             try:
                 criar_evento(
                     usuario=request.user,
@@ -217,24 +165,30 @@ def criar_evento_view(request: HttpRequest) -> HttpResponse:
                     dia_inteiro=bool(dados.get('dia_inteiro')),
                     local_ou_link=dados.get('local_ou_link', ''),
                 )
-
             except DataInvalidaError as exc:
                 form.add_error('data_fim', str(exc))
                 messages.error(request, 'Não foi possível criar o evento.')
-
             except (RegraNegocioError, PermissaoNegadaError, ValueError) as exc:
                 form.add_error(None, str(exc))
                 messages.error(request, 'Não foi possível criar o evento.')
-
             else:
                 messages.success(request, 'Evento criado com sucesso!')
-                return redirect('lista_eventos')
-
+                return redirect(url_voltar)
         else:
             messages.error(request, 'Por favor, corrija os erros destacados no formulário.')
-
     else:
-        form = EventoForm(usuario=request.user)
+        initial: dict = {}
+        data_param: Optional[date] = _interpretar_data_filtro(request.GET.get('data'))
+        if data_param is not None:
+            fuso_local = obter_fuso_local()
+            agora_local: datetime = timezone.localtime(timezone.now(), timezone=fuso_local)
+            initial['data_inicio'] = datetime.combine(
+                data_param,
+                time(hour=agora_local.hour, minute=agora_local.minute),
+                tzinfo=fuso_local,
+            )
+
+        form = EventoForm(usuario=request.user, initial=initial)
 
     return render(
         request,
@@ -242,17 +196,17 @@ def criar_evento_view(request: HttpRequest) -> HttpResponse:
         {
             'form': form,
             'modo_edicao': False,
+            'url_voltar': url_voltar,
         },
     )
 
 
 @login_required
 def editar_evento_view(request: HttpRequest, evento_id: int) -> HttpResponse:
-
+    url_voltar: str = obter_url_retorno_segura(request, fallback='lista_eventos')
     evento: Optional[Evento] = _obter_evento_usuario_ou_redirecionar(request, evento_id)
-
     if evento is None:
-        return redirect('lista_eventos')
+        return redirect(url_voltar)
 
     if request.method == 'POST':
         form = EventoForm(
@@ -260,7 +214,6 @@ def editar_evento_view(request: HttpRequest, evento_id: int) -> HttpResponse:
             usuario=request.user,
             area_atual_id=evento.area_id,
         )
-
         if form.is_valid():
             dados = form.cleaned_data
             area_selecionada: Optional[Area] = dados.get('area')
@@ -280,26 +233,20 @@ def editar_evento_view(request: HttpRequest, evento_id: int) -> HttpResponse:
                     dia_inteiro=bool(dados.get('dia_inteiro')),
                     local_ou_link=dados.get('local_ou_link', ''),
                 )
-
             except DataInvalidaError as exc:
                 form.add_error('data_fim', str(exc))
                 messages.error(request, 'Não foi possível atualizar o evento.')
-
             except (RegraNegocioError, ValueError) as exc:
                 form.add_error(None, str(exc))
                 messages.error(request, 'Não foi possível atualizar o evento.')
-
             except (PermissaoNegadaError, RecursoNaoEncontradoError) as exc:
                 messages.error(request, str(exc))
-                return redirect('lista_eventos')
-
+                return redirect(url_voltar)
             else:
                 messages.success(request, 'Evento atualizado com sucesso!')
-                return redirect('lista_eventos')
-
+                return redirect(url_voltar)
         else:
             messages.error(request, 'Por favor, corrija os erros destacados no formulário.')
-
     else:
         fuso_local = obter_fuso_local()
         inicio_local = timezone.localtime(evento.data_inicio, timezone=fuso_local)
@@ -330,6 +277,7 @@ def editar_evento_view(request: HttpRequest, evento_id: int) -> HttpResponse:
             'form': form,
             'modo_edicao': True,
             'evento': evento,
+            'url_voltar': url_voltar,
         },
     )
 
@@ -337,19 +285,15 @@ def editar_evento_view(request: HttpRequest, evento_id: int) -> HttpResponse:
 @login_required
 @require_POST
 def alterar_status_evento_view(request: HttpRequest, evento_id: int) -> HttpResponse:
-
     novo_status: str = (request.POST.get('status') or '').strip().upper()
-
     try:
         evento = alterar_status_evento(
             usuario=request.user,
             evento_id=evento_id,
             novo_status=novo_status,
         )
-
     except (PermissaoNegadaError, RecursoNaoEncontradoError, ValueError) as exc:
         messages.error(request, str(exc))
-
     else:
         messages.success(
             request,
@@ -362,20 +306,15 @@ def alterar_status_evento_view(request: HttpRequest, evento_id: int) -> HttpResp
 @login_required
 @require_POST
 def excluir_evento_view(request: HttpRequest, evento_id: int) -> HttpResponse:
-
     evento: Optional[Evento] = _obter_evento_usuario_ou_redirecionar(request, evento_id)
-
     if evento is None:
-        return redirect('lista_eventos')
+        return _redirecionar_next_seguro(request, fallback='lista_eventos')
 
     nome_evento: str = evento.nome
-
     try:
         excluir_evento(usuario=request.user, evento_id=evento.pk)
-
     except (PermissaoNegadaError, RecursoNaoEncontradoError) as exc:
         messages.error(request, str(exc))
-
     else:
         messages.success(request, f'Evento "{nome_evento}" excluído com sucesso.')
 

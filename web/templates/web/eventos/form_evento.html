@@ -18,12 +18,13 @@
             </p>
         </div>
 
-        <a href="{% url 'lista_eventos' %}" class="btn btn-sm btn-outline">&larr; Voltar</a>
+        <a href="{{ url_voltar }}" class="btn btn-sm btn-outline">&larr; Voltar</a>
     </header>
 
     <section class="card">
         <form method="post" novalidate>
             {% csrf_token %}
+            <input type="hidden" name="next" value="{{ url_voltar }}">
 
             {% if form.non_field_errors %}
                 <div class="alert alert-error" role="alert" style="margin-bottom: 1rem;">
@@ -142,7 +143,7 @@
                 <button type="submit" class="btn btn-primary">
                     {% if modo_edicao %}Salvar alterações{% else %}Criar evento{% endif %}
                 </button>
-                <a href="{% url 'lista_eventos' %}" class="btn btn-outline">Cancelar</a>
+                <a href="{{ url_voltar }}" class="btn btn-outline">Cancelar</a>
             </div>
         </form>
     </section>
